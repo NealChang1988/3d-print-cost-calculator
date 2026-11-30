@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <nav aria-label="Tool">
+      {{NAV}}
+    </nav>
+  </header>
+  <main>
+    <h1>{{TITLE}}</h1>
+    <p class="lede">{{LEDE}}</p>
+    <noscript><p>Turn on JavaScript to calculate. The math still runs only in this browser.</p></noscript>
+
+    <section class="calculator" id="calculator" aria-label="Selling price">
+      <div class="inputs">
+        <div class="field">
+          <span class="label" id="source-label">Cost source</span>
+          <div class="choices" role="radiogroup" aria-labelledby="source-label">
+            <label for="source-known"><input id="source-known" type="radio" name="source" value="known" checked>I already know the cost</label>
+            <label for="source-calculate"><input id="source-calculate" type="radio" name="source" value="calculate">Calculate the cost first</label>
+          </div>
+        </div>
+
+        <div id="known-fields">
+          <div class="field">
+            <label for="known-cost">Cost</label>
+            <input id="known-cost" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 7.11">
+            <p class="hint">{{PRICE_HINT}} Cost must be greater than 0.</p>
+          </div>
+        </div>
+
+        <div id="calculate-fields" hidden>
+          <div class="field">
+            <span class="label" id="mode-label">Material</span>
+            <div class="choices" role="radiogroup" aria-labelledby="mode-label">
+              <label for="mode-filament"><input id="mode-filament" type="radio" name="mode" value="filament" checked>Filament</label>
+              <label for="mode-resin"><input id="mode-resin" type="radio" name="mode" value="resin">Resin</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="material-price" id="label-price">Spool price</label>
+            <input id="material-price" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 22.99">
+            <p class="hint">{{PRICE_HINT}}</p>
+          </div>
+
+          <div class="field">
+            <label for="package-amount" id="label-pack">Spool weight</label>
+            <div class="row">
+              <input id="package-amount" inputmode="decimal" autocomplete="off" spellcheck="false" value="1">
+              <select id="package-unit" aria-label="Spool weight unit">
+                <option value="g">g</option>
+                <option value="kg" selected>kg</option>
+              </select>
+            </div>
+            <p class="hint" id="package-note"></p>
+          </div>
+
+          <div class="field">
+            <label for="usage-amount" id="label-usage">Print weight</label>
+            <div class="row">
+              <input id="usage-amount" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 87.4">
+              <select id="usage-unit" aria-label="Print weight unit">
+                <option value="g" selected>g</option>
+                <option value="kg">kg</option>
+              </select>
+            </div>
+            <p class="hint" id="usage-note"></p>
+            <p class="hint" id="hint-slicer">{{SLICER_HINT}}</p>
+          </div>
+
+          <div class="field">
+            <label for="waste-amount">Extra waste</label>
+            <input id="waste-amount" inputmode="decimal" autocomplete="off" spellcheck="false">
+            <p class="hint" id="waste-note"></p>
+            <p class="hint">Supports, a purge tower, or a failed first layer. Leave blank for 0. The unit matches the print amount.</p>
+          </div>
+
+          <div class="field">
+            <label for="time-text">Print time</label>
+            <input id="time-text" autocomplete="off" spellcheck="false" placeholder="e.g. 5h 23m">
+            <p class="hint">{{TIME_HINT}}</p>
+          </div>
+          <div class="split">
+            <div class="field">
+              <label for="time-hours">Hours</label>
+              <input id="time-hours" inputmode="decimal" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="time-minutes">Minutes</label>
+              <input id="time-minutes" inputmode="decimal" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="power">Power (W)</label>
+            <input id="power" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 120">
+            <p class="hint">{{WATT_HINT}}</p>
+          </div>
+
+          <div class="field">
+            <label for="electricity">Electricity price</label>
+            <input id="electricity" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.16">
+            <p class="hint">{{KWH_HINT}}</p>
+          </div>
+
+          <div class="split">
+            <div class="field">
+              <label for="labor-minutes">Hands-on minutes</label>
+              <input id="labor-minutes" inputmode="decimal" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="hourly-rate">Hourly rate</label>
+              <input id="hourly-rate" inputmode="decimal" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <p class="hint">Minutes you spend slicing, taking the part off, or removing supports. Print time is not counted, because the printer runs on its own.</p>
+
+          <div class="field">
+            <label class="check" for="depreciation-on"><input id="depreciation-on" type="checkbox">Count machine wear</label>
+            <p class="hint">{{WEAR_HINT}}</p>
+          </div>
+          <div id="wear-fields" hidden>
+            <div class="field">
+              <label for="machine-price">Machine price</label>
+              <input id="machine-price" inputmode="decimal" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="machine-hours">Expected print hours</label>
+              <input id="machine-hours" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 5000">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="other-costs">Other costs</label>
+            <input id="other-costs" inputmode="decimal" autocomplete="off" spellcheck="false">
+            <p class="hint">Screws, packaging, or other supplies you add up yourself. Nothing here is tax.</p>
+          </div>
+
+          <div class="field">
+            <label for="failure-rate">Failure rate (%)</label>
+            <input id="failure-rate" inputmode="decimal" autocomplete="off" spellcheck="false" value="0">
+            <p class="hint">{{FAILURE_HINT}}</p>
+          </div>
+          <p class="hint">The same cost fields as <a href="/">{{TOOL_HOME}}</a> and <a href="/3d-printing-cost-calculator/">{{TOOL_SYNONYM}}</a>. Time is up to 240 hours. Failure rate is from 0 to 80.</p>
+        </div>
+
+        <div class="split">
+          <div class="field">
+            <label for="markup-percent">Markup percent</label>
+            <input id="markup-percent" inputmode="decimal" autocomplete="off" spellcheck="false" value="50">
+            <p class="hint">{{MARKUP_NOTE}}</p>
+          </div>
+          <div class="field">
+            <label for="margin-percent">Margin percent</label>
+            <input id="margin-percent" inputmode="decimal" autocomplete="off" spellcheck="false" value="40">
+            <p class="hint">{{MARGIN_NOTE}}</p>
+          </div>
+        </div>
+        <p class="hint">Both percents are editable at the same time. The starting numbers are only there so the two prices look different. They are not a suggested rate.</p>
+
+        <div class="split">
+          <div class="field">
+            <label for="part-count">Number of parts</label>
+            <input id="part-count" inputmode="numeric" autocomplete="off" spellcheck="false" value="1">
+          </div>
+          <div class="field">
+            <label for="fee-percent">Fee percent</label>
+            <input id="fee-percent" inputmode="decimal" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        <p class="hint">Number of parts is optional. Leave it at 1 for one part. Totals are shown when it is more than 1. Fee percent is optional. Type a percent yourself if you want one. Leave it blank and the fee rows are omitted. This is not a platform rate.</p>
+        <p class="hint">{{PRICE_LIMITS}}</p>
+
+        <div class="field">
+          <label for="currency">Currency</label>
+          <select id="currency">
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="CAD">CAD (CA$)</option>
+            <option value="TWD">TWD (NT$)</option>
+            <option value="AUD">AUD (A$)</option>
+          </select>
+          <p class="hint">{{CURRENCY_HINT}}</p>
+        </div>
+
+        <div class="field">
+          <label for="part-name">Part name</label>
+          <input id="part-name" autocomplete="off" maxlength="80">
+          <p class="hint">Only shown on the copied text and the printed page, so you can tell jobs apart. Not used in the math.</p>
+        </div>
+
+        <button type="button" id="reset">Reset</button>
+      </div>
+
+      <div class="results" id="results" aria-live="polite">
+        <p id="privacy">{{PRIVACY}}</p>
+        <p id="currency-note" class="notice" hidden></p>
+        <div id="result-body"></div>
+        <p id="disclaimer">{{DISCLAIMER}}</p>
+        <div class="actions">
+          <button type="button" id="copy-result" disabled>Copy result</button>
+          <button type="button" id="print-page" disabled>Print</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">How to use</h2>
+      <ol class="steps">
+        <li>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="6" rx="2" fill="#0d5c56"/><rect x="8" y="17" width="24" height="6" rx="2" fill="#1c1915"/><rect x="4" y="26" width="32" height="6" rx="2" fill="#0d5c56"/></svg>
+          <p>{{HOW_PRICE_1}}</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#0d5c56" stroke-width="3"/><path d="M20 11 V20 L27 24" fill="none" stroke="#1c1915" stroke-width="3" stroke-linecap="round"/></svg>
+          <p>{{HOW_PRICE_2}}</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="6" width="16" height="20" rx="2" fill="none" stroke="#0d5c56" stroke-width="3"/><rect x="8" y="12" width="16" height="20" rx="2" fill="#fffdf8" stroke="#1c1915" stroke-width="3"/></svg>
+          <p>{{HOW_PRICE_3}}</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="example" aria-labelledby="example-title">
+      <h2 id="example-title">Result example</h2>
+      <p>The same cost with 50% markup and 50% margin gives two different prices.</p>
+      <table>
+        <thead>
+          <tr><th>Before</th><th>After</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Cost 10.00, markup 50%</td><td>$15.00</td></tr>
+          <tr><td>Cost 10.00, margin 50%</td><td>$20.00</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">FAQ</h2>
+      <h3>What is markup, and what is margin?</h3>
+      <p>{{MARKUP_NOTE}} A cost of 10.00 with markup 50% is 10.00 × (1 + 50/100) = 15.00.</p>
+      <p>{{MARGIN_NOTE}} A cost of 10.00 with margin 50% is 10.00 ÷ (1 − 50/100) = 20.00. People often write both as 50%, but the prices are different. This page shows both.</p>
+      <h3>Is this financial advice?</h3>
+      <p>{{DISCLAIMER}}</p>
+      <h3>Are my numbers sent anywhere?</h3>
+      <p>{{FAQ_NUMBERS}}</p>
+      <h3>What is Fee percent?</h3>
+      <p>Fee percent is a percent you type. It is this percent of the selling price. It is not a platform rate, and this page does not tell you which percent to type. Leave Fee percent blank and those rows are left out. A typed 0 is a real 0%. The page then shows the fee amount, what is left after subtracting that amount, and what is left minus cost.</p>
+      <h3>Why can the share of the price differ from the percent I typed?</h3>
+      <p>Price minus cost is divided by the price. Amounts are rounded to cents first, so the share can differ from the percent you typed. That difference is ordinary arithmetic. It does not mean a target was met.</p>
+      <h3>What are the limits?</h3>
+      <p>{{PRICE_LIMITS}} Margin percent of 100 is not allowed, because the price would be divided by zero. Fee percent of 100 is not allowed either. When Number of parts is more than 1, the total is the already-rounded per-part amount times the count.</p>
+    </section>
+
+    <p class="also"><a href="/">{{TOOL_HOME}}</a></p>
+    <p class="also"><a href="/3d-printing-cost-calculator/">{{TOOL_SYNONYM}}</a></p>
+    <p class="also"><a href="/filament-density-chart/">{{TOOL_DENSITY}}</a></p>
+    <p class="feedback"><a href="mailto:{{EMAIL}}">Send feedback</a></p>
+  </main>
+  <button type="button" id="price-bar" class="price-bar">
+    <span>Markup <strong id="bar-markup">—</strong></span>
+    <span>Margin <strong id="bar-margin">—</strong></span>
+  </button>
+  <script type="module" src="/price-app.js"></script>
+  <!--BEACON-->
+</body>
+</html>

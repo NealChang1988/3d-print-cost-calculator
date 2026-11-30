@@ -2,12 +2,20 @@
 
 export const TOOL_HOME = "3D Print Cost Calculator";
 export const TOOL_SYNONYM = "3D Printing Cost Calculator";
+export const TOOL_PRICE = "3D Printing Price Calculator";
+export const TOOL_DENSITY = "PLA Filament Density Chart (ABS, PETG)";
 
 export const HOME_DESCRIPTION =
   "Estimate the cost of one 3D print from material, print time, and electricity, then see a suggested price from markup or margin.";
 
 export const SYNONYM_DESCRIPTION =
   "Estimate 3D printing cost for one part from filament or resin, watts, and your electricity price. Markup and margin stay separate.";
+
+export const PRICE_DESCRIPTION =
+  "Estimate a selling price for a 3D print from a cost you already know, or from material and print time. Markup and margin are shown separately. This is an estimate, not financial advice.";
+
+export const DENSITY_DESCRIPTION =
+  "Typical PLA, ABS and PETG filament density figures, copied from manufacturer datasheets, plus a volume-to-weight converter. Values vary by product.";
 
 export const LEDE =
   "Estimate the cost of one 3D print, then turn that cost into a suggested price.";
@@ -19,6 +27,32 @@ export const SYNONYM_INTRO =
   "The prices in these examples are made up so each line can be checked by hand. They are not shop prices or a quote.";
 
 export const HOME_EXAMPLES_LINK = "See 5 worked cost examples (filament and resin)";
+
+export const PRICE_LEDE =
+  "Estimate a selling price per part from a cost you already know, or from material and print time, with markup and margin side by side.";
+
+export const DENSITY_LEDE =
+  "Look up typical PLA, ABS, and PETG densities and convert a volume to a weight, or a weight to a volume.";
+
+export const PRICE_ALSO = "Turn a cost into a selling price";
+
+export const HOW_PRICE = [
+  "Choose I already know the cost or Calculate the cost first, then fill in Cost or the cost fields.",
+  "Enter Markup percent and Margin percent. Both selling prices are shown.",
+  "Press Copy result or Print when you want to keep the numbers.",
+];
+
+export const HOW_DENSITY = [
+  "Pick a row in the table, or choose Enter my own density and type the number.",
+  "Enter Volume to see Weight, or enter Weight to see Volume.",
+  "Press Copy result when you want to keep the numbers.",
+];
+
+export const PRICE_LIMITS =
+  "Cost must be greater than 0. Markup percent is from 0 to 1,000. Margin percent is from 0 to 90. Fee percent, if you type one, is from 0 to 90. Number of parts is a whole number from 1 to 10,000. Currency changes the symbol only. Amounts are not converted.";
+
+export const DENSITY_LIMITS =
+  "Density is from 0.1 to 5 g/cm³. Volume is from 0.01 to 500,000 cm³. Weight is from 0.01 g to 500,000 g.";
 
 export const PRIVACY = "Your numbers stay in this browser.";
 

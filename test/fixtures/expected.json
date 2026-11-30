@@ -1,0 +1,1188 @@
+{
+  "site": "3dprintcosting.com",
+  "source": "research/3dprintcosting-extensions-spec.md §2.1–2.2 and 3dprintcosting-extensions-data/verify.py; money rounding matches src/calc.js toCents",
+  "notes": [
+    "Selling-price page always shows markup and margin side by side. Cases A, B, F, G therefore also record the companion figure at the page defaults (markup 50%, margin 40%) when the official example only names one method.",
+    "The density converter is volume (cm³ or mm³) ↔ weight (g or kg). It is not a filament-length / meters converter. Diameter is not an input.",
+    "Ultimaker ABS density display is 1.1 (one decimal), not 1.10. Prusament PVB stays 1.10 as written on the datasheet table.",
+    "profitSharePercent is (profitCents / priceCents) * 100, rounded to 2 decimals with the same rule as toCents. After cent rounding this can differ from the typed margin (example B is 39.98, not 40) and is not exactly 1/3 for example A (33.36). Example H, cost $10 and markup 50%, is 33.33, which is the spec's 'about one third'."
+  ],
+  "cases": [
+    {
+      "id": "A",
+      "tool": "price",
+      "official": "spec A (calculate cost, markup 50%)",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "filament",
+        "currency": "USD",
+        "materialPrice": "22.99",
+        "packageAmount": "1",
+        "packageUnit": "kg",
+        "usageAmount": "87.4",
+        "usageUnit": "g",
+        "wasteAmount": "",
+        "timeText": "5h 23m",
+        "power": "120",
+        "electricity": "0.16",
+        "laborMinutes": "15",
+        "hourlyRate": "20",
+        "depreciationOn": false,
+        "machinePrice": "",
+        "machineHours": "",
+        "otherCosts": "",
+        "failureRate": "0",
+        "partName": ""
+      },
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "lines": {
+          "material": 201,
+          "electricity": 10,
+          "labor": 500
+        },
+        "subtotalCents": 711,
+        "successCents": 711,
+        "failureShareCents": 0,
+        "cost": "$7.11",
+        "markup": {
+          "priceCents": 1067,
+          "price": "$10.67",
+          "profitCents": 356,
+          "profit": "$3.56",
+          "profitSharePercent": 33.36
+        },
+        "margin": {
+          "priceCents": 1185,
+          "price": "$11.85",
+          "profitCents": 474,
+          "profit": "$4.74",
+          "profitSharePercent": 40
+        }
+      }
+    },
+    {
+      "id": "A-time-5:23",
+      "tool": "price",
+      "official": "spec A time form 5:23 matches 5h 23m",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "filament",
+        "currency": "USD",
+        "materialPrice": "22.99",
+        "packageAmount": "1",
+        "packageUnit": "kg",
+        "usageAmount": "87.4",
+        "usageUnit": "g",
+        "wasteAmount": "",
+        "timeText": "5:23",
+        "power": "120",
+        "electricity": "0.16",
+        "laborMinutes": "15",
+        "hourlyRate": "20",
+        "depreciationOn": false,
+        "machinePrice": "",
+        "machineHours": "",
+        "otherCosts": "",
+        "failureRate": "0",
+        "partName": ""
+      },
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "successCents": 711,
+        "markup": {
+          "priceCents": 1067,
+          "price": "$10.67"
+        }
+      }
+    },
+    {
+      "id": "A-time-323min",
+      "tool": "price",
+      "official": "spec A time form 323 min matches 5h 23m",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "filament",
+        "currency": "USD",
+        "materialPrice": "22.99",
+        "packageAmount": "1",
+        "packageUnit": "kg",
+        "usageAmount": "87.4",
+        "usageUnit": "g",
+        "wasteAmount": "",
+        "timeText": "323 min",
+        "power": "120",
+        "electricity": "0.16",
+        "laborMinutes": "15",
+        "hourlyRate": "20",
+        "depreciationOn": false,
+        "machinePrice": "",
+        "machineHours": "",
+        "otherCosts": "",
+        "failureRate": "0",
+        "partName": ""
+      },
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "successCents": 711,
+        "markup": {
+          "priceCents": 1067,
+          "price": "$10.67"
+        }
+      }
+    },
+    {
+      "id": "A-currency-TWD",
+      "tool": "price",
+      "official": "spec: currency changes the symbol only",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "filament",
+        "currency": "TWD",
+        "materialPrice": "22.99",
+        "packageAmount": "1",
+        "packageUnit": "kg",
+        "usageAmount": "87.4",
+        "usageUnit": "g",
+        "wasteAmount": "",
+        "timeText": "5h 23m",
+        "power": "120",
+        "electricity": "0.16",
+        "laborMinutes": "15",
+        "hourlyRate": "20",
+        "depreciationOn": false,
+        "machinePrice": "",
+        "machineHours": "",
+        "otherCosts": "",
+        "failureRate": "0",
+        "partName": ""
+      },
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "successCents": 711,
+        "markup": {
+          "priceCents": 1067,
+          "price": "NT$10.67"
+        },
+        "margin": {
+          "priceCents": 1185,
+          "price": "NT$11.85"
+        }
+      }
+    },
+    {
+      "id": "B",
+      "tool": "price",
+      "official": "spec B (calculate cost, wear, 5% failure, margin 40%)",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "filament",
+        "currency": "USD",
+        "materialPrice": "22.99",
+        "packageAmount": "1",
+        "packageUnit": "kg",
+        "usageAmount": "87.4",
+        "usageUnit": "g",
+        "wasteAmount": "",
+        "timeText": "5h 23m",
+        "power": "120",
+        "electricity": "0.16",
+        "laborMinutes": "15",
+        "hourlyRate": "20",
+        "depreciationOn": true,
+        "machinePrice": "399",
+        "machineHours": "5000",
+        "otherCosts": "",
+        "failureRate": "5",
+        "partName": ""
+      },
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "lines": {
+          "material": 201,
+          "electricity": 10,
+          "labor": 500,
+          "wear": 43
+        },
+        "subtotalCents": 754,
+        "successCents": 794,
+        "failureShareCents": 40,
+        "cost": "$7.94",
+        "markup": {
+          "priceCents": 1191,
+          "price": "$11.91",
+          "profitCents": 397,
+          "profit": "$3.97"
+        },
+        "margin": {
+          "priceCents": 1323,
+          "price": "$13.23",
+          "profitCents": 529,
+          "profit": "$5.29",
+          "profitSharePercent": 39.98
+        }
+      }
+    },
+    {
+      "id": "C",
+      "tool": "price",
+      "official": "spec C (calculate cost, markup 100%)",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "filament",
+        "currency": "USD",
+        "materialPrice": "18.50",
+        "packageAmount": "1",
+        "packageUnit": "kg",
+        "usageAmount": "24.6",
+        "usageUnit": "g",
+        "wasteAmount": "",
+        "timeText": "2h 10m",
+        "power": "150",
+        "electricity": "0.22",
+        "laborMinutes": "",
+        "hourlyRate": "",
+        "depreciationOn": false,
+        "machinePrice": "",
+        "machineHours": "",
+        "otherCosts": "",
+        "failureRate": "0",
+        "partName": ""
+      },
+      "markupPercent": "100",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "lines": {
+          "material": 46,
+          "electricity": 7
+        },
+        "successCents": 53,
+        "cost": "$0.53",
+        "markup": {
+          "priceCents": 106,
+          "price": "$1.06",
+          "profitCents": 53,
+          "profit": "$0.53"
+        }
+      }
+    },
+    {
+      "id": "D",
+      "tool": "price",
+      "official": "spec D (resin, markup 50%)",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "resin",
+        "currency": "USD",
+        "materialPrice": "39.00",
+        "packageAmount": "1",
+        "packageUnit": "L",
+        "usageAmount": "38.5",
+        "usageUnit": "ml",
+        "wasteAmount": "",
+        "timeText": "4h 05m",
+        "power": "60",
+        "electricity": "0.16",
+        "laborMinutes": "",
+        "hourlyRate": "",
+        "depreciationOn": false,
+        "machinePrice": "",
+        "machineHours": "",
+        "otherCosts": "",
+        "failureRate": "0",
+        "partName": ""
+      },
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "lines": {
+          "material": 150,
+          "electricity": 4
+        },
+        "successCents": 154,
+        "cost": "$1.54",
+        "markup": {
+          "priceCents": 231,
+          "price": "$2.31",
+          "profitCents": 77,
+          "profit": "$0.77"
+        }
+      }
+    },
+    {
+      "id": "E",
+      "tool": "price",
+      "official": "spec E (material only: 87.4 g + 12 g waste)",
+      "source": "calculate",
+      "calculateInput": {
+        "mode": "filament",
+        "currency": "USD",
+        "materialPrice": "22.99",
+        "packageAmount": "1",
+        "packageUnit": "kg",
+        "usageAmount": "87.4",
+        "usageUnit": "g",
+        "wasteAmount": "12",
+        "timeText": "5h 23m",
+        "power": "120",
+        "electricity": "0.16",
+        "laborMinutes": "15",
+        "hourlyRate": "20",
+        "depreciationOn": false,
+        "machinePrice": "",
+        "machineHours": "",
+        "otherCosts": "",
+        "failureRate": "0",
+        "partName": ""
+      },
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "lines": {
+          "material": 229
+        }
+      }
+    },
+    {
+      "id": "F",
+      "tool": "price",
+      "official": "spec F (known cost $7.11, markup 50%; same price as A)",
+      "source": "known",
+      "knownCost": "$7.11",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "costCents": 711,
+        "cost": "$7.11",
+        "markup": {
+          "priceCents": 1067,
+          "price": "$10.67",
+          "profitCents": 356,
+          "profit": "$3.56"
+        },
+        "margin": {
+          "priceCents": 1185,
+          "price": "$11.85"
+        },
+        "sameMarkupPriceAs": "A"
+      }
+    },
+    {
+      "id": "F-comma",
+      "tool": "price",
+      "official": "known cost 7,11 is read as 7.11 (same as F)",
+      "source": "known",
+      "knownCost": "7,11",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "costCents": 711,
+        "markup": {
+          "priceCents": 1067,
+          "price": "$10.67"
+        }
+      }
+    },
+    {
+      "id": "G",
+      "tool": "price",
+      "official": "spec G (known cost $7.94, margin 40%; same price as B)",
+      "source": "known",
+      "knownCost": "$7.94",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "costCents": 794,
+        "cost": "$7.94",
+        "markup": {
+          "priceCents": 1191,
+          "price": "$11.91"
+        },
+        "margin": {
+          "priceCents": 1323,
+          "price": "$13.23",
+          "profitCents": 529,
+          "profit": "$5.29"
+        },
+        "sameMarginPriceAs": "B"
+      }
+    },
+    {
+      "id": "H",
+      "tool": "price",
+      "official": "spec H (known $10.00, markup 50% and margin 50% side by side, must differ)",
+      "source": "known",
+      "knownCost": "10.00",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "50",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "costCents": 1000,
+        "markup": {
+          "priceCents": 1500,
+          "price": "$15.00",
+          "profitCents": 500,
+          "profit": "$5.00",
+          "profitSharePercent": 33.33
+        },
+        "margin": {
+          "priceCents": 2000,
+          "price": "$20.00",
+          "profitCents": 1000,
+          "profit": "$10.00",
+          "profitSharePercent": 50
+        },
+        "pricesDiffer": true
+      }
+    },
+    {
+      "id": "I",
+      "tool": "price",
+      "official": "spec I (10 parts, known cost $0.53, markup 100%)",
+      "source": "known",
+      "knownCost": "0.53",
+      "currency": "USD",
+      "markupPercent": "100",
+      "marginPercent": "40",
+      "quantity": "10",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "costCents": 53,
+        "markup": {
+          "priceCents": 106,
+          "price": "$1.06"
+        },
+        "quantity": 10,
+        "totals": {
+          "costCents": 530,
+          "cost": "$5.30",
+          "markupPriceCents": 1060,
+          "markupPrice": "$10.60",
+          "markupProfitCents": 530,
+          "markupProfit": "$5.30"
+        }
+      }
+    },
+    {
+      "id": "J",
+      "tool": "price",
+      "official": "spec J (known $10.00, markup 50%, typed fee 15%)",
+      "source": "known",
+      "knownCost": "10.00",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "15",
+      "expected": {
+        "ok": true,
+        "costCents": 1000,
+        "markup": {
+          "priceCents": 1500,
+          "price": "$15.00",
+          "feeCents": 225,
+          "fee": "$2.25",
+          "leftCents": 1275,
+          "left": "$12.75",
+          "leftMinusCostCents": 275,
+          "leftMinusCost": "$2.75"
+        }
+      }
+    },
+    {
+      "id": "markup-zero",
+      "tool": "price",
+      "official": "markup 0% and margin 0% each give price = cost",
+      "source": "known",
+      "knownCost": "10.00",
+      "currency": "USD",
+      "markupPercent": "0",
+      "marginPercent": "0",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": true,
+        "costCents": 1000,
+        "markup": {
+          "priceCents": 1000,
+          "price": "$10.00"
+        },
+        "margin": {
+          "priceCents": 1000,
+          "price": "$10.00"
+        }
+      }
+    },
+    {
+      "id": "err-cost-blank",
+      "tool": "price",
+      "official": "spec error: err-cost-blank",
+      "source": "known",
+      "knownCost": "",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": false,
+        "reason": "cost"
+      }
+    },
+    {
+      "id": "err-cost-zero",
+      "tool": "price",
+      "official": "spec error: err-cost-zero",
+      "source": "known",
+      "knownCost": "0",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": false,
+        "reason": "cost"
+      }
+    },
+    {
+      "id": "err-cost-negative",
+      "tool": "price",
+      "official": "spec error: err-cost-negative",
+      "source": "known",
+      "knownCost": "-1",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": false,
+        "reason": "cost"
+      }
+    },
+    {
+      "id": "err-margin-100",
+      "tool": "price",
+      "official": "spec error: err-margin-100",
+      "source": "known",
+      "knownCost": "10",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "100",
+      "quantity": "1",
+      "feePercent": "",
+      "expected": {
+        "ok": false,
+        "reason": "margin"
+      }
+    },
+    {
+      "id": "err-fee-100",
+      "tool": "price",
+      "official": "spec error: err-fee-100",
+      "source": "known",
+      "knownCost": "10",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "1",
+      "feePercent": "100",
+      "expected": {
+        "ok": false,
+        "reason": "fee"
+      }
+    },
+    {
+      "id": "err-qty-zero",
+      "tool": "price",
+      "official": "spec error: err-qty-zero",
+      "source": "known",
+      "knownCost": "10",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "0",
+      "feePercent": "",
+      "expected": {
+        "ok": false,
+        "reason": "quantity"
+      }
+    },
+    {
+      "id": "err-qty-abc",
+      "tool": "price",
+      "official": "spec error: err-qty-abc",
+      "source": "known",
+      "knownCost": "10",
+      "currency": "USD",
+      "markupPercent": "50",
+      "marginPercent": "40",
+      "quantity": "abc",
+      "feePercent": "",
+      "expected": {
+        "ok": false,
+        "reason": "quantity"
+      }
+    },
+    {
+      "id": "D1",
+      "tool": "density",
+      "official": "spec D1",
+      "direction": "toWeight",
+      "densityId": "prusament_pla",
+      "density": 1.24,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 24.8,
+        "volumeCm3": 20,
+        "volumeMm3": 20000,
+        "kgPerM3": 1240,
+        "formulaHas": "20 × 1.24 = 24.8 g"
+      }
+    },
+    {
+      "id": "D2",
+      "tool": "density",
+      "official": "spec D2",
+      "direction": "toWeight",
+      "densityId": "polylite_pla",
+      "density": 1.17,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 23.4,
+        "differsFrom": "D1"
+      }
+    },
+    {
+      "id": "D3",
+      "tool": "density",
+      "official": "spec D3",
+      "direction": "toWeight",
+      "densityId": "prusament_petg",
+      "density": 1.27,
+      "volume": 15.5,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "raw": 19.685,
+        "weightG": 19.69
+      }
+    },
+    {
+      "id": "D4",
+      "tool": "density",
+      "official": "spec D4",
+      "direction": "toWeight",
+      "densityId": "ultimaker_pla",
+      "density": 1.24,
+      "volume": 10000,
+      "volumeUnit": "mm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 12.4,
+        "volumeCm3": 10
+      }
+    },
+    {
+      "id": "D5",
+      "tool": "density",
+      "official": "spec D5",
+      "direction": "toVolume",
+      "densityId": "prusament_pla",
+      "density": 1.24,
+      "volumeUnit": "cm3",
+      "weight": 24.8,
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "volumeCm3": 20,
+        "volumeMm3": 20000,
+        "weightG": 24.8
+      }
+    },
+    {
+      "id": "D5-kg",
+      "tool": "density",
+      "official": "spec D5-kg",
+      "direction": "toVolume",
+      "densityId": "prusament_pla",
+      "density": 1.24,
+      "volumeUnit": "cm3",
+      "weight": 0.0248,
+      "weightUnit": "kg",
+      "expected": {
+        "ok": true,
+        "volumeCm3": 20,
+        "volumeMm3": 20000
+      }
+    },
+    {
+      "id": "D6",
+      "tool": "density",
+      "official": "spec D6",
+      "direction": "toWeight",
+      "densityId": "ultimaker_abs",
+      "density": 1.1,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 22,
+        "densityDisplay": "1.1"
+      }
+    },
+    {
+      "id": "D6-rev",
+      "tool": "density",
+      "official": "spec D6-rev",
+      "direction": "toVolume",
+      "densityId": "ultimaker_abs",
+      "density": 1.1,
+      "volumeUnit": "cm3",
+      "weight": 22,
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "volumeCm3": 20,
+        "volumeMm3": 20000
+      }
+    },
+    {
+      "id": "D7",
+      "tool": "density",
+      "official": "spec D7",
+      "direction": "toWeight",
+      "densityId": "polylite_abs",
+      "density": 1.04,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 20.8,
+        "differsFrom": "D6"
+      }
+    },
+    {
+      "id": "D7-rev",
+      "tool": "density",
+      "official": "spec D7-rev",
+      "direction": "toVolume",
+      "densityId": "polylite_abs",
+      "density": 1.04,
+      "volumeUnit": "cm3",
+      "weight": 20.8,
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "volumeCm3": 20
+      }
+    },
+    {
+      "id": "D8",
+      "tool": "density",
+      "official": "spec D8",
+      "direction": "toWeight",
+      "densityId": "ultimaker_pp",
+      "density": 0.89,
+      "volume": 50,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 44.5,
+        "kgPerM3": 890
+      }
+    },
+    {
+      "id": "D8-rev",
+      "tool": "density",
+      "official": "spec D8-rev",
+      "direction": "toVolume",
+      "densityId": "ultimaker_pp",
+      "density": 0.89,
+      "volumeUnit": "cm3",
+      "weight": 44.5,
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "volumeCm3": 50
+      }
+    },
+    {
+      "id": "D9a",
+      "tool": "density",
+      "official": "spec D9a",
+      "direction": "toWeight",
+      "densityId": "ultimaker_tpu95a",
+      "density": 1.22,
+      "volume": 30,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 36.6
+      }
+    },
+    {
+      "id": "D9b",
+      "tool": "density",
+      "official": "spec D9b",
+      "direction": "toWeight",
+      "densityId": "prusament_tpu95a",
+      "density": 1.25,
+      "volume": 30,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 37.5,
+        "differsFrom": "D9a"
+      }
+    },
+    {
+      "id": "unit-pla-kgm3",
+      "tool": "density",
+      "official": "spec unit-pla-kgm3",
+      "direction": "toWeight",
+      "densityId": "prusament_pla",
+      "density": 1.24,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "kgPerM3": 1240
+      }
+    },
+    {
+      "id": "custom-1.24",
+      "tool": "density",
+      "official": "spec custom-1.24",
+      "direction": "toWeight",
+      "densityId": null,
+      "density": 1.24,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": true,
+        "weightG": 24.8
+      }
+    },
+    {
+      "id": "density-table",
+      "tool": "density-table",
+      "official": "spec 2.2: 17 sourced rows, no invented HIPS, ABS 1.1 not 1.10, PA11 is carbon fiber",
+      "expected": {
+        "rowCount": 17,
+        "groupsOrder": [
+          "PLA",
+          "PETG",
+          "ABS",
+          "other"
+        ],
+        "noHips": true,
+        "ultimakerAbsDisplay": "1.1",
+        "pa11Product": "Prusament PA11 Carbon Fiber",
+        "rows": [
+          {
+            "id": "prusament_pla",
+            "group": "PLA",
+            "product": "Prusament PLA",
+            "density": 1.24,
+            "densityDisplay": "1.24",
+            "method": "ISO 1183",
+            "source": "https://prusament.com/wp-content/uploads/2022/10/PLA_Prusament_TDS_2021_10_EN.pdf",
+            "note": null
+          },
+          {
+            "id": "ultimaker_pla",
+            "group": "PLA",
+            "product": "Ultimaker PLA",
+            "density": 1.24,
+            "densityDisplay": "1.24",
+            "method": "ASTM D1505 (datasheet says Specific gravity)",
+            "source": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/PLA/Ultimaker-PLA-TDS-v5.00.pdf",
+            "note": null
+          },
+          {
+            "id": "polylite_pla",
+            "group": "PLA",
+            "product": "PolyLite PLA",
+            "density": 1.17,
+            "densityDisplay": "1.17",
+            "method": "ISO1183, GB/T1033, 23°C",
+            "source": "https://polymaker.com/wp-content/tech-docs/PolyLite_PLA_TDS_V5.3.pdf",
+            "note": null
+          },
+          {
+            "id": "prusament_petg",
+            "group": "PETG",
+            "product": "Prusament PETG",
+            "density": 1.27,
+            "densityDisplay": "1.27",
+            "method": "ISO 1183",
+            "source": "https://prusament.com/wp-content/uploads/2022/10/PETG_Prusament_TDS_2021_10_EN.pdf",
+            "note": null
+          },
+          {
+            "id": "ultimaker_petg",
+            "group": "PETG",
+            "product": "Ultimaker PETG",
+            "density": 1.27,
+            "densityDisplay": "1.27",
+            "method": "ISO 1183",
+            "source": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/PETG/Ultimaker-PETG-TDS-v1.00.pdf",
+            "note": null
+          },
+          {
+            "id": "polylite_petg",
+            "group": "PETG",
+            "product": "PolyLite PETG",
+            "density": 1.25,
+            "densityDisplay": "1.25",
+            "method": "ASTM D792 (ISO 1183, GB/T 1033), 21.5°C",
+            "source": "https://polymaker.com/wp-content/tech-docs/PolyLite_PETG_PIS_EN_V1.1.pdf",
+            "note": null
+          },
+          {
+            "id": "ultimaker_abs",
+            "group": "ABS",
+            "product": "Ultimaker ABS",
+            "density": 1.1,
+            "densityDisplay": "1.1",
+            "method": "ISO 1183",
+            "source": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/ABS/Ultimaker-ABS-TDS-v5.00.pdf",
+            "note": null
+          },
+          {
+            "id": "polylite_abs",
+            "group": "ABS",
+            "product": "PolyLite ABS",
+            "density": 1.04,
+            "densityDisplay": "1.04",
+            "method": "ISO1183, GB/T1033, 23°C",
+            "source": "https://polymaker.com/download/827",
+            "note": null
+          },
+          {
+            "id": "prusament_asa",
+            "group": "other",
+            "product": "Prusament ASA",
+            "density": 1.07,
+            "densityDisplay": "1.07",
+            "method": "ISO 1183",
+            "source": "https://prusament.com/wp-content/uploads/2022/10/ASA_Prusament_TDS_2022_16_EN.pdf",
+            "note": null
+          },
+          {
+            "id": "prusament_tpu95a",
+            "group": "other",
+            "product": "Prusament TPU 95A",
+            "density": 1.25,
+            "densityDisplay": "1.25",
+            "method": "ISO 1183",
+            "source": "https://assets.prusa3d.com/media/file/69448e85-3569-4b68-a033-0fe9d36d0a61.pdf",
+            "note": null
+          },
+          {
+            "id": "ultimaker_tpu95a",
+            "group": "other",
+            "product": "UltiMaker TPU 95A",
+            "density": 1.22,
+            "densityDisplay": "1.22",
+            "method": "ASTM D782",
+            "source": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/TPU-95A/TDS-TPU95A-V2.01-250915.pdf",
+            "note": null
+          },
+          {
+            "id": "ultimaker_nylon",
+            "group": "other",
+            "product": "Ultimaker Nylon",
+            "density": 1.14,
+            "densityDisplay": "1.14",
+            "method": "ISO 1183",
+            "source": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/NYLON/Ultimaker-Nylon-TDS-v5.00.pdf",
+            "note": null
+          },
+          {
+            "id": "prusament_pa11_cf",
+            "group": "other",
+            "product": "Prusament PA11 Carbon Fiber",
+            "density": 1.11,
+            "densityDisplay": "1.11",
+            "method": "ISO 1183",
+            "source": "https://prusament.com/wp-content/uploads/2022/08/TDS_PA11CFB.pdf",
+            "note": "carbon-fiber filled, not plain nylon"
+          },
+          {
+            "id": "prusament_pc_blend",
+            "group": "other",
+            "product": "Prusament PC Blend",
+            "density": 1.22,
+            "densityDisplay": "1.22",
+            "method": "Prusa Polymers",
+            "source": "https://prusament.com/wp-content/uploads/2022/10/PCBlend_Prusament_TDS_2022_16_EN.pdf",
+            "note": null
+          },
+          {
+            "id": "ultimaker_pp",
+            "group": "other",
+            "product": "Ultimaker PP",
+            "density": 0.89,
+            "densityDisplay": "0.89",
+            "method": "ISO 1183",
+            "source": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/PP/Ultimaker-PP-TDS-v3.00.pdf",
+            "note": null
+          },
+          {
+            "id": "ultimaker_pva",
+            "group": "other",
+            "product": "Ultimaker PVA",
+            "density": 1.23,
+            "densityDisplay": "1.23",
+            "method": "ASTM D1505",
+            "source": "https://um-support-files.ultimaker.com/materials/2.85mm/tds/PVA/Ultimaker-PVA-TDS-v5.00.pdf",
+            "note": null
+          },
+          {
+            "id": "prusament_pvb",
+            "group": "other",
+            "product": "Prusament PVB",
+            "density": 1.1,
+            "densityDisplay": "1.10",
+            "method": "Prusa Polymers",
+            "source": "https://prusament.com/wp-content/uploads/2022/10/PVB_Prusament_TDS_2021_10_EN.pdf",
+            "note": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "err-density-zero",
+      "tool": "density",
+      "official": "spec error: err-density-zero",
+      "direction": "toWeight",
+      "density": 0,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": false,
+        "reason": "density"
+      }
+    },
+    {
+      "id": "err-density-blank",
+      "tool": "density",
+      "official": "spec error: err-density-blank",
+      "direction": "toWeight",
+      "density": null,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": false,
+        "reason": "density"
+      }
+    },
+    {
+      "id": "err-density-negative",
+      "tool": "density",
+      "official": "spec error: err-density-negative",
+      "direction": "toWeight",
+      "density": -1.24,
+      "volume": 20,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": false,
+        "reason": "density"
+      }
+    },
+    {
+      "id": "err-volume-blank",
+      "tool": "density",
+      "official": "spec error: err-volume-blank",
+      "direction": "toWeight",
+      "density": 1.24,
+      "volume": null,
+      "volumeUnit": "cm3",
+      "weightUnit": "g",
+      "expected": {
+        "ok": false,
+        "reason": "volume"
+      }
+    },
+    {
+      "id": "err-weight-blank",
+      "tool": "density",
+      "official": "spec error: err-weight-blank",
+      "direction": "toVolume",
+      "density": 1.24,
+      "volumeUnit": "cm3",
+      "weight": null,
+      "weightUnit": "g",
+      "expected": {
+        "ok": false,
+        "reason": "weight"
+      }
+    }
+  ]
+}

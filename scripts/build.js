@@ -7,27 +7,39 @@ import {
     FAILURE_HINT,
     FAQ_NUMBERS,
     FEEDBACK_EMAIL,
-    HOME_DESCRIPTION,
-    HOME_EXAMPLES_LINK,
-    HOW_KEEP,
+  DENSITY_DESCRIPTION,
+  DENSITY_LEDE,
+  DENSITY_LIMITS,
+  HOME_DESCRIPTION,
+  HOME_EXAMPLES_LINK,
+  HOW_DENSITY,
+  HOW_KEEP,
+  HOW_PRICE,
   HOW_TIME,
   KWH_HINT,
   LEDE,
   MARKUP_NOTE,
   MARGIN_NOTE,
+  PRICE_ALSO,
+  PRICE_DESCRIPTION,
   PRICE_HINT,
+  PRICE_LEDE,
+  PRICE_LIMITS,
   PRIVACY,
   SLICER_HINT,
   SYNONYM_DESCRIPTION,
   TIME_HINT,
   SYNONYM_INTRO,
   SYNONYM_LEDE,
+  TOOL_DENSITY,
   TOOL_HOME,
+  TOOL_PRICE,
   TOOL_SYNONYM,
   WATT_HINT,
   WEAR_HINT,
   howMaterial,
 } from "../src/copy.js";
+import { DENSITY_DISCLAIMER, DENSITY_ROWS, UNIT_NOTE } from "../src/density.js";
 import { WORKED } from "../src/examples.js";
 import { faviconPng, ogPng } from "./png.js";
 
@@ -95,7 +107,44 @@ function workedSection() {
     <h3>Are my numbers sent anywhere?</h3>
     <p>${esc(FAQ_NUMBERS)}</p>
   </section>
-  <p class="also"><a href="/">Open ${esc(TOOL_HOME)} without these examples.</a></p>`;
+  <p class="also"><a href="/">Open ${esc(TOOL_HOME)} without these examples.</a></p>
+  <p class="also"><a href="/3d-printing-price-calculator/">${esc(PRICE_ALSO)}</a></p>
+  <p class="also"><a href="/filament-density-chart/">${esc(TOOL_DENSITY)}</a></p>`;
+}
+
+const TOOLS = [
+  ["/", TOOL_HOME],
+  ["/3d-printing-cost-calculator/", TOOL_SYNONYM],
+  ["/3d-printing-price-calculator/", TOOL_PRICE],
+  ["/filament-density-chart/", TOOL_DENSITY],
+];
+
+function navHtml(self) {
+  return TOOLS.map(([href, name]) => {
+    const current = href === self ? ' aria-current="page"' : "";
+    return `<a href="${href}"${current}>${esc(name)}</a>`;
+  }).join("\n      ");
+}
+
+function densityRowsHtml() {
+  let html = "";
+  let group = "";
+  for (const row of DENSITY_ROWS) {
+    if (row.group !== group) {
+      group = row.group;
+      const label = group === "other" ? "Other filaments" : group;
+      html += `          <tr class="group"><th colspan="5" scope="colgroup">${esc(label)}</th></tr>\n`;
+    }
+    const note = row.note ? `<p class="hint">${esc(row.note)}</p>` : "";
+    html += `          <tr data-density-id="${esc(row.id)}">
+            <td><input type="radio" name="density-row" value="${esc(row.id)}" aria-label="${esc(row.product)}"></td>
+            <td>${esc(row.product)}${note}</td>
+            <td>${esc(row.densityDisplay)}</td>
+            <td>${esc(row.method)}</td>
+            <td><a href="${esc(row.source)}">Datasheet</a></td>
+          </tr>\n`;
+  }
+  return html;
 }
 
 function chooseTail(html, kind) {
@@ -120,6 +169,8 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
   const beacon = beaconTag(beaconToken ?? process.env.CF_BEACON_TOKEN ?? "");
   await mkdir(outDir, { recursive: true });
   await mkdir(path.join(outDir, "3d-printing-cost-calculator"), { recursive: true });
+  await mkdir(path.join(outDir, "3d-printing-price-calculator"), { recursive: true });
+  await mkdir(path.join(outDir, "filament-density-chart"), { recursive: true });
 
   const template = await readFile(path.join(root, "src", "page.html"), "utf8");
   const shared = {
@@ -143,6 +194,21 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
     FAQ_NUMBERS,
     EXAMPLES_LINK: HOME_EXAMPLES_LINK,
     OG_IMAGE: `${origin}/og.png`,
+    PRICE_ALSO,
+    TOOL_DENSITY,
+    TOOL_HOME,
+    TOOL_SYNONYM,
+    TOOL_PRICE,
+    PRICE_LIMITS,
+    DENSITY_LIMITS,
+    DENSITY_DISCLAIMER,
+    UNIT_NOTE,
+    HOW_PRICE_1: HOW_PRICE[0],
+    HOW_PRICE_2: HOW_PRICE[1],
+    HOW_PRICE_3: HOW_PRICE[2],
+    HOW_DENSITY_1: HOW_DENSITY[0],
+    HOW_DENSITY_2: HOW_DENSITY[1],
+    HOW_DENSITY_3: HOW_DENSITY[2],
   };
   const pages = [
     {
@@ -169,7 +235,7 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
     },
   ];
   for (const page of pages) {
-    let html = fill(template, {
+    let html = fill(template.replaceAll("{{NAV}}", navHtml(page.self)), {
       ...shared,
       TITLE: page.title,
       DESCRIPTION: page.description,
@@ -184,11 +250,47 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
     await writeFile(path.join(outDir, page.file), html);
   }
 
+  const extraPages = [
+    {
+      file: "3d-printing-price-calculator/index.html",
+      template: "price.html",
+      title: TOOL_PRICE,
+      description: PRICE_DESCRIPTION,
+      lede: PRICE_LEDE,
+      self: "/3d-printing-price-calculator/",
+    },
+    {
+      file: "filament-density-chart/index.html",
+      template: "density.html",
+      title: TOOL_DENSITY,
+      description: DENSITY_DESCRIPTION,
+      lede: DENSITY_LEDE,
+      self: "/filament-density-chart/",
+    },
+  ];
+  for (const page of extraPages) {
+    const source = await readFile(path.join(root, "src", page.template), "utf8");
+    let html = fill(source.replaceAll("{{NAV}}", navHtml(page.self)), {
+      ...shared,
+      TITLE: page.title,
+      DESCRIPTION: page.description,
+      LEDE: page.lede,
+      CANONICAL: `${origin}${page.self}`,
+    });
+    html = html.replace("<!--DENSITY_ROWS-->", densityRowsHtml()).replace("<!--BEACON-->", beacon);
+    if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
+    await writeFile(path.join(outDir, page.file), html);
+  }
+
   await cp(path.join(root, "src", "app.js"), path.join(outDir, "app.js"));
   await cp(path.join(root, "src", "calc.js"), path.join(outDir, "calc.js"));
   await cp(path.join(root, "src", "copy.js"), path.join(outDir, "copy.js"));
   await cp(path.join(root, "src", "examples.js"), path.join(outDir, "examples.js"));
   await cp(path.join(root, "src", "styles.css"), path.join(outDir, "styles.css"));
+  await cp(path.join(root, "src", "price-calc.js"), path.join(outDir, "price-calc.js"));
+  await cp(path.join(root, "src", "price-app.js"), path.join(outDir, "price-app.js"));
+  await cp(path.join(root, "src", "density.js"), path.join(outDir, "density.js"));
+  await cp(path.join(root, "src", "density-app.js"), path.join(outDir, "density-app.js"));
   await writeFile(path.join(outDir, "og.png"), ogPng());
   await writeFile(path.join(outDir, "favicon-32.png"), faviconPng());
   await writeFile(path.join(outDir, "favicon.svg"), `<?xml version="1.0" encoding="UTF-8"?>
@@ -204,6 +306,8 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${origin}/</loc></url>
   <url><loc>${origin}/3d-printing-cost-calculator/</loc></url>
+  <url><loc>${origin}/3d-printing-price-calculator/</loc></url>
+  <url><loc>${origin}/filament-density-chart/</loc></url>
 </urlset>
 `);
   await writeFile(path.join(outDir, "404.html"), `<!DOCTYPE html>
@@ -218,6 +322,11 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
   ${beacon}
 </head>
 <body>
+  <header>
+    <nav aria-label="Tool">
+      ${navHtml("")}
+    </nav>
+  </header>
   <main>
     <h1>Page not found</h1>
     <p><a href="/">3D Print Cost Calculator</a></p>

@@ -1,8 +1,14 @@
 # 3D Print Cost Calculator
 
-A static two-page calculator. The math runs in the browser. The numbers you type are not uploaded. Page visits can be counted with Cloudflare Web Analytics when `CF_BEACON_TOKEN` is set at build time.
+A static calculator for 3D print cost, selling price, and filament density. The math runs in the browser. The numbers you type are not uploaded. Page visits can be counted with Cloudflare Web Analytics when `CF_BEACON_TOKEN` is set at build time.
 
-`npm test` checks the worked examples, parsing, error text, page copy, and a 375px layout pass.
+`npm test` checks the worked examples, the official selling-price and density cases, parsing, error text, page copy, and a 375px layout pass.
+
+The official cases alone:
+
+```sh
+node scripts/check-expected.mjs --repo .
+```
 
 ## Build
 
