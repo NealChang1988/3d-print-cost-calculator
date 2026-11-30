@@ -17,10 +17,20 @@ import {
   PRIVACY,
   SYNONYM_DESCRIPTION,
   SYNONYM_LEDE,
+  DENSITY_DESCRIPTION,
+  DENSITY_LEDE,
+  HOW_DENSITY,
+  HOW_PRICE,
+  PRICE_ALSO,
+  PRICE_DESCRIPTION,
+  PRICE_LEDE,
+  TOOL_DENSITY,
   TOOL_HOME,
+  TOOL_PRICE,
   TOOL_SYNONYM,
   howMaterial,
 } from "../src/copy.js";
+import { DENSITY_DISCLAIMER, UNIT_NOTE } from "../src/density.js";
 import { buildSite } from "../scripts/build.js";
 
 const BANNED = [
@@ -45,12 +55,25 @@ const LATER = [
   "resin-print-cost-calculator",
 ];
 
+const TOOL_NAMES = [TOOL_HOME, TOOL_SYNONYM, TOOL_PRICE, TOOL_DENSITY];
+
 async function built() {
   const outDir = await mkdtemp(path.join(tmpdir(), "3dprint-"));
   await buildSite({ outDir, siteUrl: "https://calc.example" });
   const home = await readFile(path.join(outDir, "index.html"), "utf8");
   const other = await readFile(path.join(outDir, "3d-printing-cost-calculator", "index.html"), "utf8");
-  return { outDir, home, other };
+  const price = await readFile(path.join(outDir, "3d-printing-price-calculator", "index.html"), "utf8");
+  const density = await readFile(path.join(outDir, "filament-density-chart", "index.html"), "utf8");
+  return { outDir, home, other, price, density };
+}
+
+function navLinks(html) {
+  const nav = html.match(/<nav aria-label="Tool">[\s\S]*?<\/nav>/);
+  assert.ok(nav, "nav");
+  return [...nav[0].matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].map((match) => ({
+    attrs: match[1],
+    name: match[2],
+  }));
 }
 
 function section(html, className) {
@@ -59,27 +82,47 @@ function section(html, className) {
   return match[0];
 }
 
-test("pages use the exact tool names and only the two v1 routes", async () => {
-  const { outDir, home, other } = await built();
+test("pages use the exact tool names and four trailing-slash routes", async () => {
+  const { outDir, home, other, price, density } = await built();
   assert.match(home, new RegExp(`<title>${TOOL_HOME}</title>`));
   assert.match(other, new RegExp(`<title>${TOOL_SYNONYM}</title>`));
   assert.match(home, new RegExp(`<h1>${TOOL_HOME}</h1>`));
   assert.match(other, new RegExp(`<h1>${TOOL_SYNONYM}</h1>`));
-  assert.match(home, new RegExp(`<nav aria-label="Tool">\\s*<a [^>]*>${TOOL_HOME}</a>`));
-  assert.match(other, new RegExp(`<nav aria-label="Tool">\\s*<a [^>]*>${TOOL_SYNONYM}</a>`));
   assert.equal(section(home, "calculator"), section(other, "calculator"));
   assert.match(home, new RegExp(`<meta name="description" content="${HOME_DESCRIPTION}">`));
   assert.match(other, new RegExp(`<meta name="description" content="${SYNONYM_DESCRIPTION}">`));
   assert.notEqual(HOME_DESCRIPTION, SYNONYM_DESCRIPTION);
+  const pages = [
+    [home, TOOL_HOME],
+    [other, TOOL_SYNONYM],
+    [price, TOOL_PRICE],
+    [density, TOOL_DENSITY],
+  ];
+  for (const [html, current] of pages) {
+    const links = navLinks(html);
+    assert.deepEqual(links.map((link) => link.name), TOOL_NAMES);
+    const marked = links.filter((link) => link.attrs.includes('aria-current="page"'));
+    assert.equal(marked.length, 1);
+    assert.equal(marked[0].name, current);
+  }
   for (const later of LATER) {
-    assert.equal(home.includes(later), false);
-    assert.equal(other.includes(later), false);
+    for (const html of [home, other, price, density]) assert.equal(html.includes(later), false, later);
     assert.equal((await readdir(outDir)).includes(later), false);
   }
   const sitemap = await readFile(path.join(outDir, "sitemap.xml"), "utf8");
   assert.match(sitemap, /<loc>https:\/\/calc\.example\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/calc\.example\/3d-printing-cost-calculator\/<\/loc>/);
-  assert.equal(sitemap.match(/<loc>/g).length, 2);
+  assert.match(sitemap, /<loc>https:\/\/calc\.example\/3d-printing-price-calculator\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/calc\.example\/filament-density-chart\/<\/loc>/);
+  const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/g)].map((match) => match[1]);
+  assert.deepEqual(locs, [
+    "https://calc.example/",
+    "https://calc.example/3d-printing-cost-calculator/",
+    "https://calc.example/3d-printing-price-calculator/",
+    "https://calc.example/filament-density-chart/",
+  ]);
+  assert.equal(locs.length, 4);
+  assert.ok(locs.every((loc) => loc.endsWith("/")));
 });
 
 test("markup and margin notes are both on the page and use different names", async () => {
@@ -100,10 +143,20 @@ test("no tax fields, no profit promise, no printer brands", async () => {
   assert.equal(/<input[^>]*(tax|vat)/i.test(home), false);
   assert.equal(home.includes("<form"), false);
   assert.equal(other.includes("<form"), false);
-  const files = ["index.html", "app.js", "calc.js", "copy.js", "styles.css"];
+  const files = [
+    "index.html",
+    "3d-printing-cost-calculator/index.html",
+    "3d-printing-price-calculator/index.html",
+    "app.js",
+    "calc.js",
+    "copy.js",
+    "examples.js",
+    "price-calc.js",
+    "price-app.js",
+    "styles.css",
+  ];
   let blob = "";
   for (const file of files) blob += await readFile(path.join(outDir, file), "utf8");
-  blob += other;
   for (const pattern of BANNED) assert.equal(pattern.test(blob), false, pattern);
   assert.equal(/noindex/i.test(home), false);
   assert.equal(/noindex/i.test(other), false);
@@ -206,7 +259,13 @@ test("the synonym page has its own examples and both pages mention visit counts"
 test("CF_BEACON_TOKEN adds the analytics script only when set", async () => {
   const outDir = await mkdtemp(path.join(tmpdir(), "3dprint-beacon-"));
   await buildSite({ outDir, siteUrl: "https://calc.example", beaconToken: "abc_123" });
-  for (const file of ["index.html", "3d-printing-cost-calculator/index.html", "404.html"]) {
+  for (const file of [
+    "index.html",
+    "3d-printing-cost-calculator/index.html",
+    "3d-printing-price-calculator/index.html",
+    "filament-density-chart/index.html",
+    "404.html",
+  ]) {
     const html = await readFile(path.join(outDir, file), "utf8");
     assert.match(html, /src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js"/);
     assert.match(html, /data-cf-beacon='\{"token":"abc_123"\}'/);
@@ -224,4 +283,89 @@ test("result example is a Before / After table", async () => {
   assert.match(example, /5h 23m/);
   assert.match(example, /87,4 g/);
   assert.match(example, /1,000/);
+});
+
+test("selling price and density pages keep the fixed layout and the official words", async () => {
+  const { home, other, price, density } = await built();
+  assert.equal(price.includes("<form"), false);
+  assert.equal(density.includes("<form"), false);
+  assert.match(price, /<html lang="en">/);
+  assert.match(density, /<html lang="en">/);
+  assert.equal(price.includes("hreflang"), false);
+  assert.equal(density.includes("hreflang"), false);
+  assert.match(price, new RegExp(`<title>${TOOL_PRICE}</title>`));
+  assert.match(price, new RegExp(`<h1>${TOOL_PRICE}</h1>`));
+  assert.match(price, new RegExp(`<meta name="description" content="${PRICE_DESCRIPTION}">`));
+  assert.match(price, new RegExp(`property="og:title" content="${TOOL_PRICE}"`));
+  assert.match(price, new RegExp(`property="og:description" content="${PRICE_DESCRIPTION}"`));
+  assert.match(price, /property="og:image" content="https:\/\/calc\.example\/og\.png"/);
+  assert.match(price, /<link rel="canonical" href="https:\/\/calc\.example\/3d-printing-price-calculator\/">/);
+  assert.ok(price.includes(PRICE_LEDE));
+  assert.ok(price.includes(DISCLAIMER));
+  assert.ok(price.includes(PRIVACY));
+  assert.equal((price.match(new RegExp(DISCLAIMER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length >= 1, true);
+  for (const step of HOW_PRICE) assert.ok(price.includes(step), step);
+  assert.match(price, /id="source-known"[^>]*checked/);
+  assert.match(price, />I already know the cost</);
+  assert.match(price, />Calculate the cost first</);
+  assert.match(price, /<label for="known-cost">Cost<\/label>/);
+  assert.match(price, /id="markup-percent"[^>]*value="50"/);
+  assert.match(price, /id="margin-percent"[^>]*value="40"/);
+  assert.match(price, /<label for="markup-percent">Markup percent<\/label>/);
+  assert.match(price, /<label for="margin-percent">Margin percent<\/label>/);
+  assert.match(price, /<label for="fee-percent">Fee percent<\/label>/);
+  assert.match(price, /<label for="part-count">Number of parts<\/label>/);
+  assert.match(price, /Cost 10\.00, markup 50%/);
+  assert.match(price, /\$15\.00/);
+  assert.match(price, /\$20\.00/);
+  assert.equal(/etsy|ebay|shopify|amazon/i.test(price), false);
+  assert.equal(/you will earn|you should charge|guaranteed|your margin target/i.test(price), false);
+  assert.match(price, /id="copy-result"[^>]*>Copy result</);
+  assert.match(price, /id="print-page"[^>]*>Print</);
+  assert.match(price, /id="price-bar"/);
+  assert.equal((price.match(/mailto:/g) || []).length, 1);
+  assert.ok(home.includes(PRICE_ALSO));
+  assert.ok(other.includes(PRICE_ALSO));
+  assert.match(home, /href="\/3d-printing-price-calculator\/"/);
+
+  assert.ok(density.includes(`<title>${TOOL_DENSITY}</title>`));
+  assert.ok(density.includes(`<h1>${TOOL_DENSITY}</h1>`));
+  assert.ok(density.includes(`<meta name="description" content="${DENSITY_DESCRIPTION}">`));
+  assert.ok(density.includes(`property="og:title" content="${TOOL_DENSITY}"`));
+  assert.ok(density.includes(`property="og:description" content="${DENSITY_DESCRIPTION}"`));
+  assert.match(density, /property="og:image" content="https:\/\/calc\.example\/og\.png"/);
+  assert.match(density, /<link rel="canonical" href="https:\/\/calc\.example\/filament-density-chart\/">/);
+  assert.ok(density.includes(DENSITY_LEDE));
+  assert.ok(density.includes(DENSITY_DISCLAIMER));
+  assert.ok(density.includes(UNIT_NOTE));
+  assert.ok(density.includes(PRIVACY));
+  assert.ok(density.includes("This site is not affiliated with these manufacturers."));
+  for (const step of HOW_DENSITY) assert.ok(density.includes(step), step);
+  assert.match(density, />Use the selected row</);
+  assert.match(density, />Enter my own density</);
+  assert.match(density, /<label for="volume">Volume<\/label>/);
+  assert.match(density, /<label for="weight">Weight<\/label>/);
+  assert.match(density, /20 cm³ at 1\.24 g\/cm³/);
+  assert.match(density, /24\.8 g/);
+  assert.match(density, /10,000 mm³/);
+  assert.match(density, /id="copy-result"[^>]*>Copy result</);
+  assert.equal(density.includes('id="price-bar"'), false);
+  assert.equal((density.match(/<a href="https:\/\//g) || []).length, 17);
+  assert.match(density, />1\.1</);
+  assert.match(density, />1\.10</);
+  assert.match(density, /Prusament PA11 Carbon Fiber/);
+  assert.match(density, /carbon-fiber filled, not plain nylon/);
+  assert.equal(/hips/i.test(density), false);
+  assert.equal(/you will earn|you should charge|guaranteed/i.test(density), false);
+  assert.equal((density.match(/mailto:/g) || []).length, 1);
+  assert.match(density, new RegExp(`href="/">${TOOL_HOME}</a>`));
+  assert.match(density, new RegExp(`href="/3d-printing-price-calculator/">${TOOL_PRICE}</a>`));
+  const priceJs = await readFile(new URL("../src/price-app.js", import.meta.url), "utf8");
+  const densityJs = await readFile(new URL("../src/density-app.js", import.meta.url), "utf8");
+  for (const source of [priceJs, densityJs]) {
+    assert.match(source, /Copying…/);
+    assert.match(source, /Printing…/);
+    assert.match(source, /Resetting…/);
+    assert.equal(/\bfetch\s*\(/.test(source), false);
+  }
 });

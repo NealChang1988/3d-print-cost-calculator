@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <nav aria-label="Tool">
+      {{NAV}}
+    </nav>
+  </header>
+  <main>
+    <h1>{{TITLE}}</h1>
+    <p class="lede">{{LEDE}}</p>
+    <noscript><p>Turn on JavaScript to convert. The math still runs only in this browser.</p></noscript>
+
+    <section class="calculator" id="calculator" aria-label="Density converter">
+      <div class="inputs">
+        <div class="field">
+          <span class="label" id="density-source-label">Density source</span>
+          <div class="choices" role="radiogroup" aria-labelledby="density-source-label">
+            <label for="source-row"><input id="source-row" type="radio" name="density-source" value="row" checked>Use the selected row</label>
+            <label for="source-custom"><input id="source-custom" type="radio" name="density-source" value="custom">Enter my own density</label>
+          </div>
+        </div>
+
+        <div id="custom-density" hidden>
+          <div class="split">
+            <div class="field">
+              <label for="density-gcm3">Density (g/cm³)</label>
+              <input id="density-gcm3" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1.24">
+            </div>
+            <div class="field">
+              <label for="density-kgm3">Density (kg/m³)</label>
+              <input id="density-kgm3" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1240">
+            </div>
+          </div>
+          <p class="hint">The two density numbers stay in step. 1 g/cm³ = 1,000 kg/m³. No product is filled in for you.</p>
+        </div>
+
+        <div class="field">
+          <label for="volume">Volume</label>
+          <div class="row">
+            <input id="volume" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 20">
+            <select id="volume-unit" aria-label="Volume unit">
+              <option value="cm3" selected>cm³</option>
+              <option value="mm3">mm³</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="weight">Weight</label>
+          <div class="row">
+            <input id="weight" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 24.8">
+            <select id="weight-unit" aria-label="Weight unit">
+              <option value="g" selected>g</option>
+              <option value="kg">kg</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">{{DENSITY_LIMITS}}</p>
+        <p class="hint">{{UNIT_NOTE}}</p>
+        <button type="button" id="reset">Reset</button>
+      </div>
+
+      <div class="results" id="results" aria-live="polite">
+        <p id="privacy">{{PRIVACY}}</p>
+        <div id="result-body"></div>
+        <div class="actions">
+          <button type="button" id="copy-result" disabled>Copy result</button>
+          <button type="button" id="print-page" disabled>Print</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="note" id="density-disclaimer">{{DENSITY_DISCLAIMER}}</p>
+    <p class="hint">{{UNIT_NOTE}}</p>
+
+    <section class="chart" aria-labelledby="chart-title">
+      <h2 id="chart-title">Density table</h2>
+      <table id="density-table">
+        <thead>
+          <tr>
+            <th scope="col">Use</th>
+            <th scope="col">Product</th>
+            <th scope="col">Density (g/cm³)</th>
+            <th scope="col">Test method</th>
+            <th scope="col">Datasheet</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!--DENSITY_ROWS-->
+        </tbody>
+      </table>
+    </section>
+
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">How to use</h2>
+      <ol class="steps">
+        <li>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="8" width="32" height="6" rx="2" fill="#0d5c56"/><rect x="8" y="17" width="24" height="6" rx="2" fill="#1c1915"/><rect x="4" y="26" width="32" height="6" rx="2" fill="#0d5c56"/></svg>
+          <p>{{HOW_DENSITY_1}}</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#0d5c56" stroke-width="3"/><path d="M20 11 V20 L27 24" fill="none" stroke="#1c1915" stroke-width="3" stroke-linecap="round"/></svg>
+          <p>{{HOW_DENSITY_2}}</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="6" width="16" height="20" rx="2" fill="none" stroke="#0d5c56" stroke-width="3"/><rect x="8" y="12" width="16" height="20" rx="2" fill="#fffdf8" stroke="#1c1915" stroke-width="3"/></svg>
+          <p>{{HOW_DENSITY_3}}</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="example" aria-labelledby="example-title">
+      <h2 id="example-title">Result example</h2>
+      <p>These are worked conversions, not a single standard density.</p>
+      <table>
+        <thead>
+          <tr><th>Before</th><th>After</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>20 cm³ at 1.24 g/cm³</td><td>24.8 g</td></tr>
+          <tr><td>10,000 mm³</td><td>10 cm³</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">FAQ</h2>
+      <h3>Why is there more than one PLA density?</h3>
+      <p>Density differs by product, color, and additives. One datasheet can say 1.24 g/cm³ and another 1.17 g/cm³. This page does not invent one standard figure. You can enter the number from your own datasheet.</p>
+      <h3>Is this safe for food or medical parts?</h3>
+      <p>{{DENSITY_DISCLAIMER}}</p>
+      <h3>Are my numbers sent anywhere?</h3>
+      <p>{{FAQ_NUMBERS}}</p>
+      <h3>What do cm³, mm³, g, kg, and kg/m³ mean?</h3>
+      <p>A cm³ (cubic centimeter) is a small volume, about a sugar cube. A mm³ (cubic millimeter) is smaller: 1 cm³ = 1,000 mm³. A g (gram) is a weight, and a kg (kilogram) is 1,000 g. Density in g/cm³ is how many grams sit in one cubic centimeter. {{UNIT_NOTE}}</p>
+      <h3>How does the converter work?</h3>
+      <p>Weight in grams is volume in cm³ times density in g/cm³. Volume is weight in grams divided by that density. For example, 20 × 1.24 = 24.8 g. Only one side is the input at a time: the side you just edited updates the other. This converter does not use filament diameter or length.</p>
+    </section>
+
+    <p class="also">Use the weight as Print weight on <a href="/">{{TOOL_HOME}}</a>.</p>
+    <p class="also"><a href="/3d-printing-price-calculator/">{{TOOL_PRICE}}</a></p>
+    <p class="feedback"><a href="mailto:{{EMAIL}}">Send feedback</a></p>
+  </main>
+  <script type="module" src="/density-app.js"></script>
+  <!--BEACON-->
+</body>
+</html>

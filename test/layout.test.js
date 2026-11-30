@@ -127,11 +127,11 @@ async function openPage(port) {
   return { ws, client, target };
 }
 
-async function goto(client, url) {
+async function goto(client, url, ready = "document.getElementById('material-price')") {
   await client.send("Page.navigate", { url });
   for (let i = 0; i < 50; i += 1) {
-    const ready = await evaluate(client, "document.readyState === 'complete' && !!document.getElementById('material-price')");
-    if (ready) return;
+    const readyState = await evaluate(client, `document.readyState === 'complete' && !!(${ready})`);
+    if (readyState) return;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(`Page did not load: ${url}`);
@@ -150,7 +150,7 @@ async function evaluate(client, expression) {
   return result.result.value;
 }
 
-test("375px shows the title and first inputs, and the browser matches examples A-E", { timeout: 90000 }, async () => {
+test("375px shows the title and first inputs, and the browser matches examples A-E", { timeout: 120000 }, async () => {
   assert.ok(CHROME, "Chrome is required for the layout check");
   const outDir = await mkdtemp(path.join(tmpdir(), "3dprint-site-"));
   const profile = await mkdtemp(path.join(tmpdir(), "3dprint-chrome-"));
@@ -517,6 +517,173 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.ok(wideMetrics.width >= 1200, JSON.stringify(wideMetrics));
     assert.ok(wideMetrics.scrollWidth <= wideMetrics.clientWidth + 1, JSON.stringify(wideMetrics));
     assert.equal(wideMetrics.barDisplay, "none");
+
+    const pricePage = await openPage(debugPort);
+    await goto(pricePage.client, `${origin}/3d-printing-price-calculator/`, "document.getElementById('known-cost')");
+    const priceBox = await evaluate(pricePage.client, `(() => {
+      const box = (sel) => {
+        const rect = document.querySelector(sel).getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom };
+      };
+      const links = [...document.querySelectorAll('nav[aria-label="Tool"] a')].map((link) => ({
+        name: link.textContent,
+        current: link.getAttribute("aria-current"),
+      }));
+      return {
+        height: window.innerHeight,
+        h1: box("h1"),
+        cost: box("#known-cost"),
+        source: box("#source-known"),
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        title: document.title,
+        h1Text: document.querySelector("h1").textContent,
+        links,
+        bar: document.getElementById("price-bar").textContent,
+      };
+    })()`);
+    assert.equal(priceBox.title, "3D Printing Price Calculator");
+    assert.equal(priceBox.h1Text, priceBox.title);
+    assert.deepEqual(priceBox.links.map((link) => link.name), [
+      "3D Print Cost Calculator",
+      "3D Printing Cost Calculator",
+      "3D Printing Price Calculator",
+      "PLA Filament Density Chart (ABS, PETG)",
+    ]);
+    assert.equal(priceBox.links.filter((link) => link.current === "page").length, 1);
+    assert.equal(priceBox.links[2].current, "page");
+    assert.ok(priceBox.h1.bottom <= priceBox.height, JSON.stringify(priceBox));
+    assert.ok(priceBox.source.bottom <= priceBox.height, JSON.stringify(priceBox));
+    assert.ok(priceBox.cost.top >= 0 && priceBox.cost.bottom <= priceBox.height, JSON.stringify(priceBox));
+    assert.ok(priceBox.scrollWidth <= priceBox.clientWidth + 1, JSON.stringify(priceBox));
+    assert.match(priceBox.bar, /—/);
+
+    const caseH = await evaluate(pricePage.client, `(() => {
+      const fire = (el) => {
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      const set = (id, value) => {
+        const el = document.getElementById(id);
+        el.value = value;
+        fire(el);
+      };
+      set("known-cost", "10.00");
+      set("markup-percent", "50");
+      set("margin-percent", "50");
+      const markup = document.getElementById("price-markup");
+      const margin = document.getElementById("price-margin");
+      return {
+        markup: markup ? markup.textContent : "",
+        margin: margin ? margin.textContent : "",
+        body: document.getElementById("result-body").textContent,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        bar: document.getElementById("price-bar").textContent,
+      };
+    })()`);
+    assert.equal(caseH.markup, "$15.00");
+    assert.equal(caseH.margin, "$20.00");
+    assert.match(caseH.body, /33\.33%/);
+    assert.match(caseH.body, /50%/);
+    assert.ok(caseH.scrollWidth <= caseH.clientWidth + 1, JSON.stringify(caseH));
+    assert.match(caseH.bar, /\$15\.00/);
+    assert.match(caseH.bar, /\$20\.00/);
+    const priceShot = await pricePage.client.send("Page.captureScreenshot", { format: "png" });
+    await writeFile(path.join(shotDir, "price-375.png"), Buffer.from(priceShot.data, "base64"));
+
+    await pricePage.client.send("Emulation.setDeviceMetricsOverride", {
+      width: 1280,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await goto(pricePage.client, `${origin}/3d-printing-price-calculator/`, "document.getElementById('known-cost')");
+    const desktopPrices = await evaluate(pricePage.client, `(() => {
+      const fire = (el) => el.dispatchEvent(new Event("input", { bubbles: true }));
+      const set = (id, value) => {
+        const el = document.getElementById(id);
+        el.value = value;
+        fire(el);
+      };
+      set("known-cost", "10.00");
+      set("markup-percent", "50");
+      set("margin-percent", "50");
+      const box = (id) => {
+        const rect = document.getElementById(id).getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom, text: document.getElementById(id).textContent };
+      };
+      return {
+        height: window.innerHeight,
+        width: window.innerWidth,
+        markup: box("price-markup"),
+        margin: box("price-margin"),
+        barDisplay: getComputedStyle(document.getElementById("price-bar")).display,
+      };
+    })()`);
+    assert.ok(desktopPrices.width >= 1200, JSON.stringify(desktopPrices));
+    assert.equal(desktopPrices.markup.text, "$15.00");
+    assert.equal(desktopPrices.margin.text, "$20.00");
+    assert.ok(desktopPrices.markup.top >= 0 && desktopPrices.markup.bottom <= desktopPrices.height, JSON.stringify(desktopPrices));
+    assert.ok(desktopPrices.margin.top >= 0 && desktopPrices.margin.bottom <= desktopPrices.height, JSON.stringify(desktopPrices));
+    assert.equal(desktopPrices.barDisplay, "none");
+    pricePage.ws.close();
+
+    const densityPage = await openPage(debugPort);
+    await goto(densityPage.client, `${origin}/filament-density-chart/`, "document.getElementById('volume')");
+    const densityBox = await evaluate(densityPage.client, `(() => {
+      const box = (sel) => {
+        const rect = document.querySelector(sel).getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom };
+      };
+      return {
+        height: window.innerHeight,
+        h1: box("h1"),
+        volume: box("#volume"),
+        source: box("#source-row"),
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        title: document.title,
+        h1Text: document.querySelector("h1").textContent,
+        nav: document.querySelectorAll('nav[aria-label="Tool"] a').length,
+        current: document.querySelector('nav a[aria-current="page"]').textContent,
+        bar: document.getElementById("price-bar"),
+        rows: document.querySelectorAll("#density-table tbody tr[data-density-id]").length,
+      };
+    })()`);
+    assert.equal(densityBox.title, "PLA Filament Density Chart (ABS, PETG)");
+    assert.equal(densityBox.h1Text, densityBox.title);
+    assert.equal(densityBox.current, densityBox.title);
+    assert.equal(densityBox.nav, 4);
+    assert.equal(densityBox.rows, 17);
+    assert.equal(densityBox.bar, null);
+    assert.ok(densityBox.h1.bottom <= densityBox.height, JSON.stringify(densityBox));
+    assert.ok(densityBox.source.bottom <= densityBox.height, JSON.stringify(densityBox));
+    assert.ok(densityBox.volume.top >= 0 && densityBox.volume.bottom <= densityBox.height, JSON.stringify(densityBox));
+    assert.ok(densityBox.scrollWidth <= densityBox.clientWidth + 1, JSON.stringify(densityBox));
+
+    const caseD1 = await evaluate(densityPage.client, `(() => {
+      const radio = document.querySelector('[data-density-id="prusament_pla"] input');
+      radio.checked = true;
+      radio.dispatchEvent(new Event("change", { bubbles: true }));
+      const volume = document.getElementById("volume");
+      volume.value = "20";
+      volume.dispatchEvent(new Event("input", { bubbles: true }));
+      return {
+        weight: document.getElementById("density-weight") ? document.getElementById("density-weight").textContent : "",
+        body: document.getElementById("result-body").textContent,
+        kg: document.getElementById("density-kg") ? document.getElementById("density-kg").textContent : "",
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    })()`);
+    assert.equal(caseD1.weight, "24.8 g");
+    assert.match(caseD1.body, /20 × 1\.24 = 24\.8 g/);
+    assert.match(caseD1.kg, /1,240 kg/);
+    assert.ok(caseD1.scrollWidth <= caseD1.clientWidth + 1, JSON.stringify(caseD1));
+    const densityShot = await densityPage.client.send("Page.captureScreenshot", { format: "png" });
+    await writeFile(path.join(shotDir, "density-375.png"), Buffer.from(densityShot.data, "base64"));
+    densityPage.ws.close();
 
     await page.client.send("Runtime.evaluate", {
       expression: "document.getElementById('results').scrollIntoView()",
