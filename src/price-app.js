@@ -16,6 +16,7 @@ let latest = null;
 let syncing = false;
 let currencySticky = null;
 let currencyLocked = false;
+let knownCostTouched = false;
 
 function load(key) {
   try {
@@ -147,6 +148,7 @@ function methodBlock(parent, title, quote, formulaLead) {
   head.append(name, strong);
   const formula = document.createElement("p");
   formula.className = "formula";
+  formula.id = title === "Margin" ? "margin-formula" : "markup-formula";
   formula.textContent = `${formulaLead} ${quote.formula}`;
   row.append(head, formula);
   parent.append(row);
@@ -166,7 +168,7 @@ function render(result) {
   if ($("print-page").dataset.busy !== "1") $("print-page").disabled = !result.ok;
   const text = result.ok ? "" : result.errors.join(" ");
   for (const [id, on] of [
-    ["known-cost", !result.ok && result.reason === "cost" && $("source-known").checked],
+    ["known-cost", knownCostTouched && !result.ok && result.reason === "cost" && $("source-known").checked],
     ["markup-percent", /Markup percent/.test(text)],
     ["margin-percent", /Margin percent/.test(text)],
     ["fee-percent", /Fee percent/.test(text)],
@@ -318,6 +320,7 @@ function recalc(fromSelector) {
   const result = sellingPrices(readSelling());
   render(result);
   updateBar(result);
+  if (result.ok) placeFormulaAboveBar();
 }
 
 function onTimeText() {
@@ -365,6 +368,7 @@ function savePrefs() {
 
 function onEdit(event) {
   const target = event.target;
+  if (target.id === "known-cost") knownCostTouched = true;
   if (target.name === "mode") onModeChange();
   if (target.name === "source") applySource();
   if (target.id === "time-text") onTimeText();
@@ -405,9 +409,27 @@ async function copyText(text) {
   if (!ok) throw new Error("copy failed");
 }
 
+function priceBarHeight() {
+  const bar = $("price-bar");
+  if (!bar) return 0;
+  if (getComputedStyle(bar).display === "none") return 0;
+  return bar.getBoundingClientRect().height;
+}
+
+function placeFormulaAboveBar() {
+  const formula = $("margin-formula");
+  if (!formula) return;
+  const limit = window.innerHeight - priceBarHeight() - 8;
+  const rect = formula.getBoundingClientRect();
+  if (rect.bottom > limit || rect.top < 0) {
+    window.scrollBy(0, rect.bottom - limit);
+  }
+}
+
 function clearJob() {
   currencySticky = null;
   currencyLocked = false;
+  knownCostTouched = false;
   for (const key of Object.values(STORE)) save(key, "");
   $("source-known").checked = true;
   $("mode-filament").checked = true;
@@ -432,6 +454,10 @@ function clearJob() {
 
 $("calculator").addEventListener("input", onEdit);
 $("calculator").addEventListener("change", onEdit);
+$("known-cost").addEventListener("blur", () => {
+  knownCostTouched = true;
+  recalc(false);
+});
 
 $("copy-result").addEventListener("click", () => {
   if (!latest) return;
@@ -463,14 +489,21 @@ $("reset").addEventListener("click", () => {
 });
 
 $("price-bar").addEventListener("click", () => {
-  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  const formula = $("margin-formula");
+  if (formula) formula.scrollIntoView({ block: "end" });
+  else $("results").scrollIntoView({ block: "end" });
+  placeFormulaAboveBar();
 });
 
 document.addEventListener("focusin", (event) => {
   if (event.target.matches("input, select, textarea")) document.body.classList.add("is-typing");
 });
-document.addEventListener("focusout", () => {
+document.addEventListener("focusout", (event) => {
   document.body.classList.remove("is-typing");
+  if (event.target && event.target.id === "known-cost") {
+    knownCostTouched = true;
+    recalc(false);
+  }
 });
 
 if ("IntersectionObserver" in window) {

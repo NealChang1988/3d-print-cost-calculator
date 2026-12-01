@@ -512,11 +512,17 @@ test("375px shows the title and first inputs, and the browser matches examples A
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
       width: window.innerWidth,
-      barDisplay: getComputedStyle(document.getElementById("price-bar")).display
+      barDisplay: getComputedStyle(document.getElementById("price-bar")).display,
+      navDisplay: getComputedStyle(document.querySelector("header > nav")).display,
+      toggleDisplay: getComputedStyle(document.querySelector(".nav-toggle")).display,
+      columns: getComputedStyle(document.querySelector(".calculator")).gridTemplateColumns
     })`);
     assert.ok(wideMetrics.width >= 1200, JSON.stringify(wideMetrics));
     assert.ok(wideMetrics.scrollWidth <= wideMetrics.clientWidth + 1, JSON.stringify(wideMetrics));
     assert.equal(wideMetrics.barDisplay, "none");
+    assert.equal(wideMetrics.navDisplay, "flex");
+    assert.equal(wideMetrics.toggleDisplay, "none");
+    assert.match(wideMetrics.columns, /px/);
 
     const pricePage = await openPage(debugPort);
     await goto(pricePage.client, `${origin}/3d-printing-price-calculator/`, "document.getElementById('known-cost')");
@@ -540,6 +546,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
         h1Text: document.querySelector("h1").textContent,
         links,
         bar: document.getElementById("price-bar").textContent,
+        costError: document.getElementById("known-cost").closest(".field").classList.contains("is-error"),
       };
     })()`);
     assert.equal(priceBox.title, "3D Printing Price Calculator");
@@ -548,7 +555,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
       "3D Print Cost Calculator",
       "3D Printing Cost Calculator",
       "3D Printing Price Calculator",
-      "PLA Filament Density Chart (ABS, PETG)",
+      "Filament Density Chart",
     ]);
     assert.equal(priceBox.links.filter((link) => link.current === "page").length, 1);
     assert.equal(priceBox.links[2].current, "page");
@@ -557,6 +564,33 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.ok(priceBox.cost.top >= 0 && priceBox.cost.bottom <= priceBox.height, JSON.stringify(priceBox));
     assert.ok(priceBox.scrollWidth <= priceBox.clientWidth + 1, JSON.stringify(priceBox));
     assert.match(priceBox.bar, /—/);
+    assert.equal(priceBox.costError, false);
+
+    const touchedCost = await evaluate(pricePage.client, `(() => {
+      const cost = document.getElementById("known-cost");
+      const field = () => cost.closest(".field").classList.contains("is-error");
+      const before = field();
+      cost.focus();
+      cost.dispatchEvent(new FocusEvent("blur"));
+      cost.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+      const afterBlur = field();
+      cost.value = "0";
+      cost.dispatchEvent(new Event("input", { bubbles: true }));
+      const afterZero = field();
+      cost.value = "";
+      cost.dispatchEvent(new Event("input", { bubbles: true }));
+      const afterClear = field();
+      document.getElementById("reset").click();
+      return new Promise((resolve) => {
+        setTimeout(() => resolve({ before, afterBlur, afterZero, afterClear, afterReset: field(), value: cost.value }), 80);
+      });
+    })()`);
+    assert.equal(touchedCost.before, false);
+    assert.equal(touchedCost.afterBlur, true);
+    assert.equal(touchedCost.afterZero, true);
+    assert.equal(touchedCost.afterClear, true);
+    assert.equal(touchedCost.afterReset, false);
+    assert.equal(touchedCost.value, "");
 
     const caseH = await evaluate(pricePage.client, `(() => {
       const fire = (el) => {
@@ -589,6 +623,31 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.ok(caseH.scrollWidth <= caseH.clientWidth + 1, JSON.stringify(caseH));
     assert.match(caseH.bar, /\$15\.00/);
     assert.match(caseH.bar, /\$20\.00/);
+
+    const formulaBox = async () => evaluate(pricePage.client, `(() => {
+      const formula = document.getElementById("margin-formula");
+      const rect = formula.getBoundingClientRect();
+      const bar = document.getElementById("price-bar");
+      const barRect = bar.getBoundingClientRect();
+      const barVisible = getComputedStyle(bar).display !== "none";
+      return {
+        text: formula.textContent,
+        top: rect.top,
+        bottom: rect.bottom,
+        height: window.innerHeight,
+        barTop: barVisible ? barRect.top : window.innerHeight,
+        barVisible,
+      };
+    })()`);
+    const beforeClick = await formulaBox();
+    assert.match(beforeClick.text, /20\.00/);
+    assert.ok(beforeClick.top >= 0 && beforeClick.bottom <= beforeClick.height + 0.5, JSON.stringify(beforeClick));
+    assert.ok(beforeClick.bottom <= beforeClick.barTop + 1, JSON.stringify(beforeClick));
+    await evaluate(pricePage.client, `document.getElementById("price-bar").click()`);
+    const afterClick = await formulaBox();
+    assert.match(afterClick.text, /20\.00/);
+    assert.ok(afterClick.top >= 0 && afterClick.bottom <= afterClick.height + 0.5, JSON.stringify(afterClick));
+    assert.ok(afterClick.bottom <= afterClick.barTop + 1, JSON.stringify(afterClick));
     const priceShot = await pricePage.client.send("Page.captureScreenshot", { format: "png" });
     await writeFile(path.join(shotDir, "price-375.png"), Buffer.from(priceShot.data, "base64"));
 
@@ -649,18 +708,47 @@ test("375px shows the title and first inputs, and the browser matches examples A
         current: document.querySelector('nav a[aria-current="page"]').textContent,
         bar: document.getElementById("price-bar"),
         rows: document.querySelectorAll("#density-table tbody tr[data-density-id]").length,
+        plaChecked: document.querySelector('input[name="density-row"][value="prusament_pla"]').checked,
+        plaSelected: document.querySelector('[data-density-id="prusament_pla"]').classList.contains("is-selected"),
       };
     })()`);
-    assert.equal(densityBox.title, "PLA Filament Density Chart (ABS, PETG)");
+    assert.equal(densityBox.title, "Filament Density Chart (PLA, ABS, PETG, TPU, and more)");
     assert.equal(densityBox.h1Text, densityBox.title);
-    assert.equal(densityBox.current, densityBox.title);
+    assert.equal(densityBox.current, "Filament Density Chart");
     assert.equal(densityBox.nav, 4);
     assert.equal(densityBox.rows, 17);
+    assert.equal(densityBox.plaChecked, true);
+    assert.equal(densityBox.plaSelected, true);
     assert.equal(densityBox.bar, null);
     assert.ok(densityBox.h1.bottom <= densityBox.height, JSON.stringify(densityBox));
     assert.ok(densityBox.source.bottom <= densityBox.height, JSON.stringify(densityBox));
     assert.ok(densityBox.volume.top >= 0 && densityBox.volume.bottom <= densityBox.height, JSON.stringify(densityBox));
     assert.ok(densityBox.scrollWidth <= densityBox.clientWidth + 1, JSON.stringify(densityBox));
+
+    const preload = await evaluate(densityPage.client, `(() => {
+      const volume = document.getElementById("volume");
+      volume.value = "20";
+      volume.dispatchEvent(new Event("input", { bubbles: true }));
+      const direct = document.getElementById("density-weight")?.textContent || "";
+      document.getElementById("volume-unit").value = "ml";
+      document.getElementById("volume-unit").dispatchEvent(new Event("change", { bubbles: true }));
+      const ml = document.getElementById("density-weight")?.textContent || "";
+      document.getElementById("reset").click();
+      return new Promise((resolve) => {
+        setTimeout(() => resolve({
+          direct,
+          ml,
+          checked: document.querySelector('input[name="density-row"][value="prusament_pla"]').checked,
+          selected: document.querySelector('[data-density-id="prusament_pla"]').classList.contains("is-selected"),
+          volume: document.getElementById("volume").value,
+        }), 80);
+      });
+    })()`);
+    assert.equal(preload.direct, "24.8 g");
+    assert.match(preload.ml, /24\.8 g/);
+    assert.equal(preload.checked, true);
+    assert.equal(preload.selected, true);
+    assert.equal(preload.volume, "");
 
     const caseD1 = await evaluate(densityPage.client, `(() => {
       const radio = document.querySelector('[data-density-id="prusament_pla"] input');

@@ -27,6 +27,8 @@ header, main {
 
 main { padding-bottom: 1.5rem; }
 
+.nav-toggle { display: none; }
+
 nav {
   display: flex;
   flex-wrap: wrap;
@@ -194,7 +196,17 @@ th, td {
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+@media (max-width: 859px) {
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+  .nav-toggle { display: inline-flex; margin-left: auto; }
+  header > nav { display: none; flex-basis: 100%; flex-direction: column; }
+  header.nav-open > nav { display: flex; }
+  #margin-formula { scroll-margin-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+}
+
 @media (min-width: 860px) {
+  .nav-toggle { display: none !important; }
+  header > nav { display: flex !important; flex-direction: row; flex-wrap: wrap; }
   header, main { padding-left: 1rem; padding-right: 1rem; }
   h1 { font-size: 2rem; }
   .calculator {
@@ -260,7 +272,7 @@ tr.is-selected { background: #e7f3f1; }
 }
 
 @media (max-width: 859px) {
-  body:has(#price-bar) { padding-bottom: calc(3.1rem + env(safe-area-inset-bottom)); }
+  body:has(#price-bar) { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   .price-bar {
     display: flex;
     position: fixed;

@@ -18,7 +18,8 @@
 </head>
 <body>
   <header>
-    <nav aria-label="Tool">
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tool-nav">Tools</button>
+    <nav id="tool-nav" aria-label="Tool">
       {{NAV}}
     </nav>
   </header>
@@ -57,6 +58,7 @@
             <input id="volume" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 20">
             <select id="volume-unit" aria-label="Volume unit">
               <option value="cm3" selected>cm³</option>
+              <option value="ml">ml</option>
               <option value="mm3">mm³</option>
             </select>
           </div>
@@ -69,6 +71,8 @@
             <select id="weight-unit" aria-label="Weight unit">
               <option value="g" selected>g</option>
               <option value="kg">kg</option>
+              <option value="oz">oz</option>
+              <option value="lb">lb</option>
             </select>
           </div>
         </div>
@@ -148,8 +152,8 @@
       <p>{{DENSITY_DISCLAIMER}}</p>
       <h3>Are my numbers sent anywhere?</h3>
       <p>{{FAQ_NUMBERS}}</p>
-      <h3>What do cm³, mm³, g, kg, and kg/m³ mean?</h3>
-      <p>A cm³ (cubic centimeter) is a small volume, about a sugar cube. A mm³ (cubic millimeter) is smaller: 1 cm³ = 1,000 mm³. A g (gram) is a weight, and a kg (kilogram) is 1,000 g. Density in g/cm³ is how many grams sit in one cubic centimeter. {{UNIT_NOTE}}</p>
+      <h3>What do cm³, mm³, ml, g, kg, oz, lb, and kg/m³ mean?</h3>
+      <p>A cm³ (cubic centimeter) is a small volume, about a sugar cube. A ml (milliliter) is the same volume: 1 cm³ = 1 ml. A mm³ (cubic millimeter) is smaller: 1 cm³ = 1,000 mm³. A g (gram) is a weight. A kg (kilogram) is 1,000 g. An oz (ounce) is 28.349523125 g, and a lb (pound) is 453.59237 g. Density in g/cm³ is how many grams sit in one cubic centimeter. {{UNIT_NOTE}}</p>
       <h3>How does the converter work?</h3>
       <p>Weight in grams is volume in cm³ times density in g/cm³. Volume is weight in grams divided by that density. For example, 20 × 1.24 = 24.8 g. Only one side is the input at a time: the side you just edited updates the other. This converter does not use filament diameter or length.</p>
     </section>
@@ -158,6 +162,18 @@
     <p class="also"><a href="/3d-printing-price-calculator/">{{TOOL_PRICE}}</a></p>
     <p class="feedback"><a href="mailto:{{EMAIL}}">Send feedback</a></p>
   </main>
+  <script>
+    (() => {
+      const button = document.querySelector(".nav-toggle");
+      const header = document.querySelector("header");
+      if (!button || !header) return;
+      button.addEventListener("click", () => {
+        const open = button.getAttribute("aria-expanded") !== "true";
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        header.classList.toggle("nav-open", open);
+      });
+    })();
+  </script>
   <script type="module" src="/density-app.js"></script>
   <!--BEACON-->
 </body>

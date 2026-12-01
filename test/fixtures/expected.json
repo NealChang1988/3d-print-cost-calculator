@@ -4,7 +4,7 @@
   "notes": [
     "Selling-price page always shows markup and margin side by side. Cases A, B, F, G therefore also record the companion figure at the page defaults (markup 50%, margin 40%) when the official example only names one method.",
     "The density converter is volume (cm³ or mm³) ↔ weight (g or kg). It is not a filament-length / meters converter. Diameter is not an input.",
-    "Ultimaker ABS density display is 1.1 (one decimal), not 1.10. Prusament PVB stays 1.10 as written on the datasheet table.",
+    "UltiMaker ABS density display is 1.1 (one decimal), not 1.10. Prusament PVB stays 1.10 as written on the datasheet table.",
     "profitSharePercent is (profitCents / priceCents) * 100, rounded to 2 decimals with the same rule as toCents. After cent rounding this can differ from the typed margin (example B is 39.98, not 40) and is not exactly 1/3 for example A (33.36). Example H, cost $10 and markup 50%, is 33.33, which is the spec's 'about one third'."
   ],
   "cases": [
@@ -954,7 +954,7 @@
           {
             "id": "ultimaker_pla",
             "group": "PLA",
-            "product": "Ultimaker PLA",
+            "product": "UltiMaker PLA",
             "density": 1.24,
             "densityDisplay": "1.24",
             "method": "ASTM D1505 (datasheet says Specific gravity)",
@@ -984,7 +984,7 @@
           {
             "id": "ultimaker_petg",
             "group": "PETG",
-            "product": "Ultimaker PETG",
+            "product": "UltiMaker PETG",
             "density": 1.27,
             "densityDisplay": "1.27",
             "method": "ISO 1183",
@@ -1004,7 +1004,7 @@
           {
             "id": "ultimaker_abs",
             "group": "ABS",
-            "product": "Ultimaker ABS",
+            "product": "UltiMaker ABS",
             "density": 1.1,
             "densityDisplay": "1.1",
             "method": "ISO 1183",
@@ -1054,7 +1054,7 @@
           {
             "id": "ultimaker_nylon",
             "group": "other",
-            "product": "Ultimaker Nylon",
+            "product": "UltiMaker Nylon",
             "density": 1.14,
             "densityDisplay": "1.14",
             "method": "ISO 1183",
@@ -1084,7 +1084,7 @@
           {
             "id": "ultimaker_pp",
             "group": "other",
-            "product": "Ultimaker PP",
+            "product": "UltiMaker PP",
             "density": 0.89,
             "densityDisplay": "0.89",
             "method": "ISO 1183",
@@ -1094,7 +1094,7 @@
           {
             "id": "ultimaker_pva",
             "group": "other",
-            "product": "Ultimaker PVA",
+            "product": "UltiMaker PVA",
             "density": 1.23,
             "densityDisplay": "1.23",
             "method": "ASTM D1505",

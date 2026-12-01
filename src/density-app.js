@@ -1,5 +1,5 @@
 import { parseLooseNumber } from "./calc.js";
-import { DENSITY_ROWS, convertDensity, densityPlainText } from "./density.js";
+import { DENSITY_ROWS, GRAMS_PER_LB, GRAMS_PER_OZ, convertDensity, densityPlainText, round2 } from "./density.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,7 +46,7 @@ function readDensity() {
   }
   const row = selectedRow();
   if (!row) {
-    return { error: "Pick a row in the table, or choose Enter my own density and type the number." };
+    return { error: "Pick a row in the table below, or choose Enter my own density and type the number." };
   }
   return { value: row.density, product: row.product, display: row.densityDisplay };
 }
@@ -56,7 +56,10 @@ function applySource() {
 }
 
 function formatWeight(result) {
-  if ($("weight-unit").value === "kg") return trimDisplay(result.weightG / 1000);
+  const unit = $("weight-unit").value;
+  if (unit === "kg") return trimDisplay(result.weightG / 1000);
+  if (unit === "oz") return trimDisplay(round2(result.weightG / GRAMS_PER_OZ));
+  if (unit === "lb") return trimDisplay(round2(result.weightG / GRAMS_PER_LB));
   return trimDisplay(result.weightG);
 }
 
@@ -109,7 +112,10 @@ function showResult(result, detail) {
   weight.className = "line price";
   const weightStrong = document.createElement("strong");
   weightStrong.id = "density-weight";
-  weightStrong.textContent = `${trimDisplay(result.weightG)} g`;
+  const weightUnit = $("weight-unit").value;
+  weightStrong.textContent = weightUnit === "g"
+    ? `${trimDisplay(result.weightG)} g`
+    : `${trimDisplay(result.weightG)} g = ${formatWeight(result)} ${weightUnit}`;
   weight.append(weightStrong);
   const volume = document.createElement("p");
   volume.id = "density-volume";
@@ -250,7 +256,9 @@ function clearJob() {
   for (const id of ["density-gcm3", "density-kgm3", "volume", "weight"]) $(id).value = "";
   $("volume-unit").value = "cm3";
   $("weight-unit").value = "g";
-  for (const radio of document.querySelectorAll('input[name="density-row"]')) radio.checked = false;
+  for (const radio of document.querySelectorAll('input[name="density-row"]')) {
+    radio.checked = radio.value === "prusament_pla";
+  }
   applySource();
   recalc();
 }

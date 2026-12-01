@@ -286,10 +286,9 @@ test("currency symbols switch USD and do not confuse CA$ or A$ with $", () => {
   assert.match(currencyChoice("USD", ["12 EUR"]).note, /because you typed EUR/);
   assert.match(currencyChoice("USD", ["CA$8"]).note, /because you typed CA\$/);
   assert.equal(currencyChoice("USD", ["$22.99"]).note, "");
-  const stay = currencyChoice("EUR", ["NT$590"]);
-  assert.equal(stay.currency, "EUR");
-  assert.match(stay.note, /Currency stays EUR/);
-  assert.match(stay.note, /NT\$/);
+  const switchedFromEur = currencyChoice("EUR", ["NT$590"]);
+  assert.equal(switchedFromEur.currency, "TWD");
+  assert.match(switchedFromEur.note, /Currency switched to TWD because you typed NT\$/);
   const mixed = currencyChoice("USD", ["NT$10", "€2"]);
   assert.equal(mixed.currency, "USD");
   assert.match(mixed.note, /more than one currency symbol/);
@@ -362,6 +361,46 @@ test("an auto-switch note stays until the symbol is gone or Currency is changed"
   });
   assert.equal(typedCode.currency, "USD");
   assert.equal(typedCode.note, "You picked USD. Your prices still show TWD.");
+});
+
+test("pasting a new currency symbol switches until the selector is used", () => {
+  const toTwd = retainCurrencyNote({
+    current: "USD",
+    raws: ["NT$590"],
+    sticky: null,
+    fromSelector: false,
+  });
+  assert.equal(toTwd.currency, "TWD");
+  assert.match(toTwd.note, /Currency switched to TWD because you typed NT\$/);
+  const toEur = retainCurrencyNote({
+    current: "TWD",
+    raws: ["€12.50"],
+    sticky: toTwd.sticky,
+    fromSelector: false,
+  });
+  assert.equal(toEur.currency, "EUR");
+  assert.match(toEur.note, /Currency switched to EUR because you typed €/);
+  const locked = retainCurrencyNote({
+    current: "TWD",
+    raws: ["€12.50"],
+    sticky: toTwd.sticky,
+    fromSelector: true,
+  });
+  assert.equal(locked.currency, "TWD");
+  assert.match(locked.note, /You picked TWD/);
+  assert.match(locked.note, /€/);
+});
+
+test("failure rate errors say 0 to 80, and 80 still calculates", () => {
+  for (const value of ["81", "99", "100"]) {
+    const failed = calculate(exampleA({ failureRate: value }));
+    assert.equal(failed.ok, false);
+    const text = failed.errors.join(" ");
+    assert.match(text, /0 to 80/);
+    assert.equal(text.includes("100 is not allowed"), false);
+  }
+  const allowed = calculate(exampleA({ failureRate: "80" }));
+  assert.equal(allowed.ok, true, allowed.errors && allowed.errors.join("; "));
 });
 
 test("new print time formats round seconds and keep the old forms", () => {
