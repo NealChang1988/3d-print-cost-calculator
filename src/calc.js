@@ -231,15 +231,9 @@ export function currencyChoice(current, raws) {
   const detected = unique[0];
   const token = tokensIn(raws).find((item) => detectCurrency(item) === detected) || TYPED_SYMBOL[detected];
   if (detected === current) return { currency: current, note: "" };
-  if (current === "USD") {
-    return {
-      currency: detected,
-      note: `Currency switched to ${detected} because you typed ${token}.`,
-    };
-  }
   return {
-    currency: current,
-    note: `Currency stays ${current}. You typed ${token}, and amounts are not converted.`,
+    currency: detected,
+    note: `Currency switched to ${detected} because you typed ${token}.`,
   };
 }
 
@@ -620,7 +614,7 @@ export function calculate(input) {
       ? "Failure rate (%) cannot be negative. Enter a percent from 0 to 80."
       : "Failure rate (%) is not a number. Enter a percent from 0 to 80.");
   } else if (failure.value > 80) {
-    errors.push("Failure rate must be from 0 to 80. 100 is not allowed, because the cost would be divided by zero.");
+    errors.push("Failure rate must be from 0 to 80. Enter a percent in that range.");
   } else {
     failureRate = failure.value;
   }

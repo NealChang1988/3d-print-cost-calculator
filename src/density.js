@@ -8,7 +8,10 @@ import { parseLooseNumber, toCents } from "./calc.js";
 export const DENSITY_DISCLAIMER =
   "Density differs by product, color, and additives. Figures below are typical values copied from the linked manufacturer datasheets. They are not a guarantee, and this is not a specification for safety-critical, food-contact, or medical parts. This site is not affiliated with these manufacturers. You can enter the number from your own datasheet.";
 
-export const UNIT_NOTE = "1 g/cm³ = 1 g/ml = 1,000 kg/m³. 1 cm³ = 1,000 mm³.";
+export const GRAMS_PER_OZ = 28.349523125;
+export const GRAMS_PER_LB = 453.59237;
+
+export const UNIT_NOTE = "1 g/cm³ = 1 g/ml = 1,000 kg/m³. 1 cm³ = 1 ml = 1,000 mm³. 1 oz = 28.349523125 g. 1 lb = 453.59237 g.";
 
 export const DENSITY_ROWS = [
   {
@@ -24,7 +27,7 @@ export const DENSITY_ROWS = [
   {
     id: "ultimaker_pla",
     group: "PLA",
-    product: "Ultimaker PLA",
+    product: "UltiMaker PLA",
     density: 1.24,
     densityDisplay: "1.24",
     method: "ASTM D1505 (datasheet says Specific gravity)",
@@ -54,7 +57,7 @@ export const DENSITY_ROWS = [
   {
     id: "ultimaker_petg",
     group: "PETG",
-    product: "Ultimaker PETG",
+    product: "UltiMaker PETG",
     density: 1.27,
     densityDisplay: "1.27",
     method: "ISO 1183",
@@ -74,7 +77,7 @@ export const DENSITY_ROWS = [
   {
     id: "ultimaker_abs",
     group: "ABS",
-    product: "Ultimaker ABS",
+    product: "UltiMaker ABS",
     density: 1.1,
     densityDisplay: "1.1",
     method: "ISO 1183",
@@ -124,7 +127,7 @@ export const DENSITY_ROWS = [
   {
     id: "ultimaker_nylon",
     group: "other",
-    product: "Ultimaker Nylon",
+    product: "UltiMaker Nylon",
     density: 1.14,
     densityDisplay: "1.14",
     method: "ISO 1183",
@@ -154,7 +157,7 @@ export const DENSITY_ROWS = [
   {
     id: "ultimaker_pp",
     group: "other",
-    product: "Ultimaker PP",
+    product: "UltiMaker PP",
     density: 0.89,
     densityDisplay: "0.89",
     method: "ISO 1183",
@@ -164,7 +167,7 @@ export const DENSITY_ROWS = [
   {
     id: "ultimaker_pva",
     group: "other",
-    product: "Ultimaker PVA",
+    product: "UltiMaker PVA",
     density: 1.23,
     densityDisplay: "1.23",
     method: "ASTM D1505",
@@ -183,7 +186,7 @@ export const DENSITY_ROWS = [
   },
 ];
 
-function round2(n) {
+export function round2(n) {
   const cents = toCents(n);
   if (cents == null) return null;
   return cents / 100;
@@ -221,12 +224,15 @@ function readAmount(raw, unit, kind) {
   if (!parsed.ok || parsed.value <= 0) return { ok: false };
   let base;
   if (kind === "volume") {
-    if (unit !== "cm3" && unit !== "mm3") return { ok: false };
+    if (unit !== "cm3" && unit !== "mm3" && unit !== "ml") return { ok: false };
     base = unit === "mm3" ? parsed.value / 1000 : parsed.value;
     if (!(base >= 0.01 && base <= 500000)) return { ok: false };
   } else {
-    if (unit !== "g" && unit !== "kg") return { ok: false };
-    base = unit === "kg" ? parsed.value * 1000 : parsed.value;
+    if (unit !== "g" && unit !== "kg" && unit !== "oz" && unit !== "lb") return { ok: false };
+    if (unit === "kg") base = parsed.value * 1000;
+    else if (unit === "oz") base = parsed.value * GRAMS_PER_OZ;
+    else if (unit === "lb") base = parsed.value * GRAMS_PER_LB;
+    else base = parsed.value;
     if (!(base >= 0.01 && base <= 500000)) return { ok: false };
   }
   return { ok: true, base };
@@ -279,7 +285,7 @@ export function convertDensity(input) {
 export function densityPlainText(result, detail) {
   if (!result || !result.ok) return "Enter a density and a volume or a weight.";
   const lines = [];
-  lines.push("PLA Filament Density Chart (ABS, PETG)");
+  lines.push("Filament Density Chart (PLA, ABS, PETG, TPU, and more)");
   if (detail && detail.product) lines.push(detail.product);
   lines.push(`Density: ${trim(result.density)} g/cm³ (${result.kgPerM3.toLocaleString("en-US")} kg/m³)`);
   lines.push(result.formula);

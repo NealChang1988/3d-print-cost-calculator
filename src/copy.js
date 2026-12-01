@@ -3,7 +3,8 @@
 export const TOOL_HOME = "3D Print Cost Calculator";
 export const TOOL_SYNONYM = "3D Printing Cost Calculator";
 export const TOOL_PRICE = "3D Printing Price Calculator";
-export const TOOL_DENSITY = "PLA Filament Density Chart (ABS, PETG)";
+export const TOOL_DENSITY = "Filament Density Chart";
+export const TOOL_DENSITY_TITLE = "Filament Density Chart (PLA, ABS, PETG, TPU, and more)";
 
 export const HOME_DESCRIPTION =
   "Estimate the cost of one 3D print from material, print time, and electricity, then see a suggested price from markup or margin.";
@@ -15,7 +16,7 @@ export const PRICE_DESCRIPTION =
   "Estimate a selling price for a 3D print from a cost you already know, or from material and print time. Markup and margin are shown separately. This is an estimate, not financial advice.";
 
 export const DENSITY_DESCRIPTION =
-  "Typical PLA, ABS and PETG filament density figures, copied from manufacturer datasheets, plus a volume-to-weight converter. Values vary by product.";
+  "Typical PLA, ABS, PETG, and TPU filament densities, plus more materials copied from manufacturer datasheets, and a volume-to-weight converter. Values vary by product.";
 
 export const LEDE =
   "Estimate the cost of one 3D print, then turn that cost into a suggested price.";
@@ -32,7 +33,7 @@ export const PRICE_LEDE =
   "Estimate a selling price per part from a cost you already know, or from material and print time, with markup and margin side by side.";
 
 export const DENSITY_LEDE =
-  "Look up typical PLA, ABS, and PETG densities and convert a volume to a weight, or a weight to a volume.";
+  "Look up typical PLA, ABS, PETG, and TPU densities, plus more filaments in the table, and convert a volume to a weight or a weight to a volume.";
 
 export const PRICE_ALSO = "Turn a cost into a selling price";
 
@@ -91,7 +92,7 @@ export const WATT_HINT =
   "Watts (W) measure how much electricity the printer draws while it runs.";
 
 export const FAILURE_HINT =
-  "Out of 100 prints, this is how many fail. The successful prints share that cost. 100 is not allowed.";
+  "Out of 100 prints, this is how many fail. The successful prints share that cost. Enter a percent from 0 to 80.";
 
 export const WEAR_HINT =
   "Machine wear is the machine price divided by the hours you expect it to print, times this job's hours.";

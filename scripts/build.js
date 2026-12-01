@@ -32,6 +32,7 @@ import {
   SYNONYM_INTRO,
   SYNONYM_LEDE,
   TOOL_DENSITY,
+  TOOL_DENSITY_TITLE,
   TOOL_HOME,
   TOOL_PRICE,
   TOOL_SYNONYM,
@@ -137,7 +138,7 @@ function densityRowsHtml() {
     }
     const note = row.note ? `<p class="hint">${esc(row.note)}</p>` : "";
     html += `          <tr data-density-id="${esc(row.id)}">
-            <td><input type="radio" name="density-row" value="${esc(row.id)}" aria-label="${esc(row.product)}"></td>
+            <td><input type="radio" name="density-row" value="${esc(row.id)}" aria-label="${esc(row.product)}"${row.id === "prusament_pla" ? " checked" : ""}></td>
             <td>${esc(row.product)}${note}</td>
             <td>${esc(row.densityDisplay)}</td>
             <td>${esc(row.method)}</td>
@@ -262,7 +263,7 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
     {
       file: "filament-density-chart/index.html",
       template: "density.html",
-      title: TOOL_DENSITY,
+      title: TOOL_DENSITY_TITLE,
       description: DENSITY_DESCRIPTION,
       lede: DENSITY_LEDE,
       self: "/filament-density-chart/",
@@ -323,10 +324,23 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
 </head>
 <body>
   <header>
-    <nav aria-label="Tool">
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tool-nav">Tools</button>
+    <nav id="tool-nav" aria-label="Tool">
       ${navHtml("")}
     </nav>
   </header>
+  <script>
+    (() => {
+      const button = document.querySelector(".nav-toggle");
+      const header = document.querySelector("header");
+      if (!button || !header) return;
+      button.addEventListener("click", () => {
+        const open = button.getAttribute("aria-expanded") !== "true";
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        header.classList.toggle("nav-open", open);
+      });
+    })();
+  </script>
   <main>
     <h1>Page not found</h1>
     <p><a href="/">3D Print Cost Calculator</a></p>

@@ -19,12 +19,14 @@ import {
   SYNONYM_LEDE,
   DENSITY_DESCRIPTION,
   DENSITY_LEDE,
+  FAILURE_HINT,
   HOW_DENSITY,
   HOW_PRICE,
   PRICE_ALSO,
   PRICE_DESCRIPTION,
   PRICE_LEDE,
   TOOL_DENSITY,
+  TOOL_DENSITY_TITLE,
   TOOL_HOME,
   TOOL_PRICE,
   TOOL_SYNONYM,
@@ -68,7 +70,7 @@ async function built() {
 }
 
 function navLinks(html) {
-  const nav = html.match(/<nav aria-label="Tool">[\s\S]*?<\/nav>/);
+  const nav = html.match(/<nav\b[^>]*aria-label="Tool"[^>]*>[\s\S]*?<\/nav>/);
   assert.ok(nav, "nav");
   return [...nav[0].matchAll(/<a\b([^>]*)>([^<]*)<\/a>/g)].map((match) => ({
     attrs: match[1],
@@ -328,10 +330,11 @@ test("selling price and density pages keep the fixed layout and the official wor
   assert.ok(other.includes(PRICE_ALSO));
   assert.match(home, /href="\/3d-printing-price-calculator\/"/);
 
-  assert.ok(density.includes(`<title>${TOOL_DENSITY}</title>`));
-  assert.ok(density.includes(`<h1>${TOOL_DENSITY}</h1>`));
+  assert.ok(density.includes(`<title>${TOOL_DENSITY_TITLE}</title>`));
+  assert.ok(density.includes(`<h1>${TOOL_DENSITY_TITLE}</h1>`));
+  assert.notEqual(TOOL_DENSITY_TITLE, TOOL_DENSITY);
   assert.ok(density.includes(`<meta name="description" content="${DENSITY_DESCRIPTION}">`));
-  assert.ok(density.includes(`property="og:title" content="${TOOL_DENSITY}"`));
+  assert.ok(density.includes(`property="og:title" content="${TOOL_DENSITY_TITLE}"`));
   assert.ok(density.includes(`property="og:description" content="${DENSITY_DESCRIPTION}"`));
   assert.match(density, /property="og:image" content="https:\/\/calc\.example\/og\.png"/);
   assert.match(density, /<link rel="canonical" href="https:\/\/calc\.example\/filament-density-chart\/">/);
@@ -345,6 +348,20 @@ test("selling price and density pages keep the fixed layout and the official wor
   assert.match(density, />Enter my own density</);
   assert.match(density, /<label for="volume">Volume<\/label>/);
   assert.match(density, /<label for="weight">Weight<\/label>/);
+  assert.match(density, /<option value="ml">ml<\/option>/);
+  assert.match(density, /<option value="oz">oz<\/option>/);
+  assert.match(density, /<option value="lb">lb<\/option>/);
+  assert.match(density, /name="density-row" value="prusament_pla"[^>]*checked/);
+  assert.match(density, /class="nav-toggle"/);
+  assert.match(density, /aria-expanded="false"/);
+  assert.ok(home.includes(FAILURE_HINT));
+  assert.equal(FAILURE_HINT.includes("100 is not allowed"), false);
+  assert.match(FAILURE_HINT, /0 to 80/);
+  for (const name of ["UltiMaker PLA", "UltiMaker PETG", "UltiMaker ABS", "UltiMaker TPU 95A", "UltiMaker Nylon", "UltiMaker PP", "UltiMaker PVA"]) {
+    assert.ok(density.includes(name), name);
+    assert.equal(density.includes(name.replace("UltiMaker", "Ultimaker")), false, name);
+  }
+  assert.match(density, /UltiMaker TPU 95A[\s\S]*?ASTM D782/);
   assert.match(density, /20 cm³ at 1\.24 g\/cm³/);
   assert.match(density, /24\.8 g/);
   assert.match(density, /10,000 mm³/);

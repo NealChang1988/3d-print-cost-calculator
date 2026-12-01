@@ -18,7 +18,8 @@
 </head>
 <body>
   <header>
-    <nav aria-label="Tool">
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tool-nav">Tools</button>
+    <nav id="tool-nav" aria-label="Tool">
       {{NAV}}
     </nav>
   </header>
@@ -259,6 +260,18 @@
     <span>Total cost <strong id="bar-cost">—</strong></span>
     <span>Suggested price <strong id="bar-price">—</strong></span>
   </button>
+  <script>
+    (() => {
+      const button = document.querySelector(".nav-toggle");
+      const header = document.querySelector("header");
+      if (!button || !header) return;
+      button.addEventListener("click", () => {
+        const open = button.getAttribute("aria-expanded") !== "true";
+        button.setAttribute("aria-expanded", open ? "true" : "false");
+        header.classList.toggle("nav-open", open);
+      });
+    })();
+  </script>
   <script type="module" src="/app.js"></script>
   <!--BEACON-->
 </body>
