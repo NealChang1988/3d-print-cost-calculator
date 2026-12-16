@@ -395,7 +395,7 @@ main a, .footer-nav a, .also a {
   margin: 0;
 }
 
-.chart a, .also a {
+.chart a, .also a, main a:not(.button), main a:not(.button):visited {
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
