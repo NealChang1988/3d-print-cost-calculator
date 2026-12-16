@@ -116,9 +116,15 @@ test("item 2 share groups and per-page preview images", async () => {
     assert.match(html, /name="twitter:image"/, file);
     const toolFile = file === "index.html" || TOOL_PATHS.some((route) => route !== "/" && file.startsWith(route.slice(1)));
     if (toolFile) {
-      assert.match(html, />Take this quote</, file);
+      if (file.startsWith("filament-density-chart/")) {
+        assert.match(html, />Take this result</, file);
+        assert.match(html, />Copy result summary</, file);
+        assert.equal(html.includes("quote"), false, file);
+      } else {
+        assert.match(html, />Take this quote</, file);
+        assert.match(html, />Copy quote summary</, file);
+      }
       assert.match(html, />Recommend this tool</, file);
-      assert.match(html, />Copy quote summary</, file);
       assert.match(html, />Copy result link</, file);
       assert.match(html, /reddit\.com\/submit\?url=/, file);
       assert.match(html, /x\.com\/intent\/post\?url=/, file);

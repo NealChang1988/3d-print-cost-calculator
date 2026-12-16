@@ -55,6 +55,19 @@ export function formatQty(n) {
   return text;
 }
 
+/** Converted weights in g or kg use everyday digits. Everything else keeps at most 3 decimals. */
+export function formatDisplayQty(n, unit) {
+  if (!Number.isFinite(n)) return "";
+  const grams = unit === "g" || unit === "kg";
+  if (!grams) return formatQty(n);
+  const abs = Math.abs(n);
+  const places = abs >= 1000 ? 0 : abs >= 10 ? 1 : 3;
+  const factor = 10 ** places;
+  const rounded = Math.round((n + Number.EPSILON) * factor) / factor;
+  const text = rounded.toFixed(places);
+  return text === "-0" ? "0" : text;
+}
+
 export function toGrams(amount, unit) {
   if (unit === "kg") return amount * 1000;
   if (unit === "lb") return amount * GRAMS_PER_LB;

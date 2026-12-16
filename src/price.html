@@ -43,6 +43,13 @@
             <button type="button" id="units-us" aria-pressed="true">US</button>
             <button type="button" id="units-metric" aria-pressed="false">Metric</button>
           </div>
+          <script>
+            document.addEventListener("click", function (event) {
+              var el = event.target && event.target.closest ? event.target.closest("#units-us, #units-metric") : null;
+              if (!el) return;
+              window.__earlyUnit = el.id === "units-metric" ? "metric" : "us";
+            }, true);
+          </script>
           <div class="save-row">
             <p class="save-note" id="save-note">Your settings are saved on this device, so you do not have to type them again next time.</p>
             <button type="button" id="reset-defaults">Reset defaults</button>
@@ -175,7 +182,7 @@
           <div class="field">
             <label for="other-costs">Other costs</label>
             <input id="other-costs" inputmode="decimal" autocomplete="off" spellcheck="false">
-            <p class="hint">Screws, packaging, or other supplies you add up yourself. Nothing here is tax.</p>
+            <p class="hint">Screws, packaging, or other supplies you add up yourself. Don't include sales tax here.</p>
           </div>
 
           <div class="field">
@@ -183,7 +190,7 @@
             <input id="failure-rate" inputmode="decimal" autocomplete="off" spellcheck="false" value="0">
             <p class="hint">{{FAILURE_HINT}}</p>
           </div>
-          <p class="hint">The same cost fields as <a href="/">{{TOOL_HOME}}</a> and <a href="/3d-printing-cost-calculator/">{{TOOL_SYNONYM}}</a>. Time is up to 240 hours. Failure rate is from 0 to 80.</p>
+          <p class="hint">Uses the same cost fields as the <a href="/">{{TOOL_HOME}}</a>. Time is up to 240 hours. Failure rate is from 0 to 80.</p>
         </div>
 
         <div class="split">
@@ -198,7 +205,7 @@
             <p class="hint">{{MARGIN_NOTE}}</p>
           </div>
         </div>
-        <p class="hint">Both percents are editable at the same time. The starting numbers are only there so the two prices look different. They are not a suggested rate.</p>
+        <p class="hint">You can change both percents. The starting values are just examples, not a recommended rate.</p>
 
         <div class="split">
           <div class="field">
@@ -210,7 +217,7 @@
             <input id="fee-percent" inputmode="decimal" autocomplete="off" spellcheck="false">
           </div>
         </div>
-        <p class="hint">Number of parts is optional. Leave it at 1 for one part. Totals are shown when it is more than 1. Fee percent is optional. Type a percent yourself if you want one. Leave it blank and the fee rows are omitted. This is not a platform rate.</p>
+        <p class="hint">Number of parts is optional. Leave it at 1 for one part. Totals are shown when it is more than 1. Fee percent is optional. Type a percent yourself if you want one. Leave it blank and the fee rows are omitted. Enter your own fee; we don't know your platform's rate.</p>
         <p class="hint">{{PRICE_LIMITS}}</p>
 
         <div class="field">
@@ -220,7 +227,7 @@
             <option value="EUR">EUR (€)</option>
             <option value="GBP">GBP (£)</option>
             <option value="CAD">CAD (CA$)</option>
-            <option value="TWD">TWD (NT$)</option>
+            <option value="TWD">TWD (Taiwan dollar)</option>
             <option value="AUD">AUD (A$)</option>
           </select>
           <p class="hint">{{CURRENCY_HINT}}</p>
@@ -293,16 +300,15 @@
       <h3>Are my numbers sent anywhere?</h3>
       <p>{{FAQ_NUMBERS}}</p>
       <h3>What is Fee percent?</h3>
-      <p>Fee percent is a percent you type. It is this percent of the selling price. It is not a platform rate, and this page does not tell you which percent to type. Leave Fee percent blank and those rows are left out. A typed 0 is a real 0%. The page then shows the fee amount, what is left after subtracting that amount, and what is left minus cost.</p>
+      <p>Fee percent is a percent you type. It is this percent of the selling price. Enter your own fee; we don't know your platform's rate. Leave Fee percent blank and those rows are left out. A typed 0 is a real 0%. The page then shows the fee amount, what is left after subtracting that amount, and what is left minus cost.</p>
       <h3>Why can the share of the price differ from the percent I typed?</h3>
-      <p>Price minus cost is divided by the price. Amounts are rounded to cents first, so the share can differ from the percent you typed. That difference is ordinary arithmetic. It does not mean a target was met.</p>
+      <p>Price minus cost is divided by the price. Amounts are rounded to cents first, so the share can differ from the percent you typed. This is normal rounding.</p>
       <h3>What are the limits?</h3>
       <p>{{PRICE_LIMITS}} Margin percent of 100 is not allowed, because the price would be divided by zero. Fee percent of 100 is not allowed either. When Number of parts is more than 1, the total is the already-rounded per-part amount times the count.</p>
     </section>
 
     {{RECOMMEND}}
     <p class="also"><a href="/">{{TOOL_HOME}}</a></p>
-    <p class="also"><a href="/3d-printing-cost-calculator/">{{TOOL_SYNONYM}}</a></p>
     <p class="also"><a href="/filament-density-chart/">{{TOOL_DENSITY}}</a></p>
   </main>
   <footer>

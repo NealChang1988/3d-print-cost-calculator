@@ -19,7 +19,7 @@ npm install
 SITE_URL=https://example.com CF_BEACON_TOKEN= npm run build
 ```
 
-`CF_BEACON_TOKEN` is optional. Leave it empty and the pages include no analytics script. If `SITE_URL` is omitted, the build uses `http://127.0.0.1:8787` and prints a warning.
+`CF_BEACON_TOKEN` is optional. Leave it empty and the pages include no analytics script. A local or preview build without `SITE_URL` uses `http://127.0.0.1:8787` and prints a warning. A production build (`node scripts/build.js --production`, which `wrangler deploy` runs) stops with an error if `SITE_URL` is missing.
 
 ## Deploy
 

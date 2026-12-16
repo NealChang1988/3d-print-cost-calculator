@@ -363,6 +363,8 @@ tr.is-selected { background: #e7f3f1; }
   .price-bar { display: none !important; }
 }
 
+.work-head { margin-bottom: 0.6rem; }
+
 .work-head, .save-row, .sample-row, .unit-switch, .footer-nav {
   display: flex;
   flex-wrap: wrap;
@@ -393,6 +395,12 @@ main a, .footer-nav a, .also a {
   margin: 0;
 }
 
+.chart a, .also a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .chart a {
   min-height: 44px;
   display: inline-flex;
@@ -403,6 +411,10 @@ main a, .footer-nav a, .also a {
 .plain a { min-height: 44px; display: inline-flex; align-items: center; }
 
 .share-take h2, .share-recommend h2 { font-size: var(--h3); }
+
+@media (max-width: 859px) {
+  .work-head { margin-bottom: 0.3rem; }
+}
 
 @media print {
   header, footer, .inputs, .how, .example, .faq, .feedback, .also, .actions, .hint, .price-bar, .worked, .notice, .share-take, .share-recommend, .work-head {

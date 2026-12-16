@@ -1,7 +1,7 @@
 /** Fixed English copy. v1 is English only. */
 
 export const TOOL_HOME = "3D Print Cost Calculator";
-export const TOOL_SYNONYM = "3D Printing Cost Calculator";
+export const TOOL_SYNONYM = "3D Printing Cost Examples";
 export const TOOL_PRICE = "3D Printing Price Calculator";
 export const TOOL_DENSITY = "Filament Density Chart";
 export const TOOL_DENSITY_TITLE = "Filament Density Chart (PLA, ABS, PETG, TPU, and more)";
@@ -46,7 +46,7 @@ export const HOW_PRICE = [
 export const HOW_DENSITY = [
   "Pick a row in the table, or choose Enter my own density and type the number.",
   "Enter Volume to see Weight, or enter Weight to see Volume.",
-  "Press Copy quote summary or Copy result link when you want to keep the numbers.",
+  "Press Copy result summary or Copy result link when you want to keep the numbers.",
 ];
 
 export const PRICE_LIMITS =
@@ -100,7 +100,7 @@ export const WEAR_HINT =
 export const TIME_HINT = "Enter a time like 5h 23m, 5:23, 23m 12s, 1d 2h, or 05:23:00.";
 
 export const PRICE_HINT =
-  "You can paste a symbol, such as $22.99 or NT$590. The symbol is not a currency conversion.";
+  "You can paste a symbol, such as $22.99. The symbol is not a currency conversion.";
 
 export const CURRENCY_HINT =
   "This only changes the symbol and how amounts are written. Amounts are not converted.";

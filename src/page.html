@@ -33,6 +33,7 @@
   <main>
     <h1>{{TITLE}}</h1>
     <p class="lede">{{LEDE}}</p>
+    {{HOME_JUMP}}
     <noscript><p>Turn on JavaScript to calculate. The math still runs only in this browser.</p></noscript>
 
     <section class="calculator" id="calculator" aria-label="Calculator">
@@ -43,6 +44,13 @@
             <button type="button" id="units-us" aria-pressed="true">US</button>
             <button type="button" id="units-metric" aria-pressed="false">Metric</button>
           </div>
+          <script>
+            document.addEventListener("click", function (event) {
+              var el = event.target && event.target.closest ? event.target.closest("#units-us, #units-metric") : null;
+              if (!el) return;
+              window.__earlyUnit = el.id === "units-metric" ? "metric" : "us";
+            }, true);
+          </script>
           <div class="save-row">
             <p class="save-note" id="save-note">Your settings are saved on this device, so you do not have to type them again next time.</p>
             <button type="button" id="reset-defaults">Reset defaults</button>
@@ -158,7 +166,7 @@
         <div class="field">
           <label for="other-costs">Other costs</label>
             <input id="other-costs" inputmode="decimal" autocomplete="off" spellcheck="false">
-          <p class="hint">Screws, packaging, or other supplies you add up yourself. Nothing here is tax.</p>
+          <p class="hint">Screws, packaging, or other supplies you add up yourself. Don't include sales tax here.</p>
         </div>
 
         <div class="field">
@@ -188,7 +196,7 @@
             <option value="EUR">EUR (€)</option>
             <option value="GBP">GBP (£)</option>
             <option value="CAD">CAD (CA$)</option>
-            <option value="TWD">TWD (NT$)</option>
+            <option value="TWD">TWD (Taiwan dollar)</option>
             <option value="AUD">AUD (A$)</option>
           </select>
           <p class="hint">{{CURRENCY_HINT}}</p>
@@ -239,18 +247,17 @@
     </section>
 
     <section class="example" aria-labelledby="example-title">
-      <h2 id="example-title">Result example</h2>
+      <h2 id="example-title">How pasted text is read</h2>
       <p>This table only shows how pasted text is read. It is not a price list.</p>
       <table>
         <thead>
           <tr><th>Before</th><th>After</th></tr>
         </thead>
         <tbody>
-          <tr><td>5h 23m</td><td>5 hours 23 minutes</td></tr>
-          <tr><td>87,4 g</td><td>87.4 g</td></tr>
           <tr><td>$22.99</td><td>22.99</td></tr>
           <tr><td>1,000</td><td>1000</td></tr>
-          <tr><td>NT$590</td><td>590</td></tr>
+          <tr><td>7:45</td><td>7 hours 45 minutes</td></tr>
+          <tr><td>5 oz</td><td>5 oz</td></tr>
         </tbody>
       </table>
     </section>
@@ -277,7 +284,6 @@
     </section>
 
     {{RECOMMEND}}
-    <p class="also">{{EXAMPLES_LINK}} on <a href="{{OTHER_HREF}}">{{OTHER_NAME}}</a>.</p>
     <p class="also">{{PRICE_ALSO}} with <a href="/3d-printing-price-calculator/">{{TOOL_PRICE}}</a>.</p>
     <p class="also"><a href="/filament-density-chart/">{{TOOL_DENSITY}}</a></p>
     <!--/HOME_AFTER-->

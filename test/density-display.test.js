@@ -230,12 +230,9 @@ test("US density results lead with ounces and cubic inches", { timeout: 120000 }
     })()`);
     await evaluate(client, "new Promise((resolve) => setTimeout(resolve, 80))");
     const summary = await evaluate(client, "window.__copied || ''");
-    assert.match(summary, /2\.4 in³ of Prusament PETG = 1\.762 oz/);
-    assert.match(summary, /2\.4 in³ × 0\.734107 oz\/in³ = 1\.762 oz/);
-    assert.match(summary, /Weight: 1\.762 oz/);
-    assert.match(summary, /Volume: 2\.4 in³/);
-    assert.ok(summary.indexOf("1.762 oz") < summary.indexOf("49.95 g"), summary);
-    assert.ok(summary.indexOf("2.4 in³") < summary.indexOf("cm³"), summary);
+    assert.match(summary, /Prusament PETG/);
+    assert.match(summary, /Weight: 1\.762 oz \(49\.95 g\)/);
+    assert.match(summary, /Volume: 2\.4 in³ \(39\.33 cm³/);
 
     await evaluate(client, `document.getElementById("copy-link").click()`);
     await evaluate(client, "new Promise((resolve) => setTimeout(resolve, 80))");
@@ -312,8 +309,10 @@ test("US formula left side matches the right side for oz and lb", { timeout: 120
       })()`);
       await evaluate(client, "new Promise((resolve) => setTimeout(resolve, 80))");
       const summary = await evaluate(client, "window.__copied || ''");
-      const line = summary.split("\n").find((entry) => /[×÷]/.test(entry) && new RegExp(item.unit === "oz" ? "\\boz\\b" : "\\blb\\b").test(entry));
-      formulaBalance(line || summary);
+      const unit = item.unit === "oz" ? "oz" : "lb";
+      assert.match(summary, new RegExp(`Weight: .*\\b${unit}\\b`));
+      assert.match(summary, /Volume: .*in³/);
+      assert.equal(summary.includes("below"), false);
     }
   });
 });

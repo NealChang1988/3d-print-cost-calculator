@@ -1,4 +1,4 @@
-import { CURRENCIES, calculate, formatMoney, parseTime, plainText, quantityNote, retainCurrencyNote } from "./calc.js";
+import { CURRENCIES, calculate, formatAmount, formatMoney, parseTime, plainText, quantityNote, retainCurrencyNote } from "./calc.js";
 import { EMPTY_RESULT } from "./copy.js";
 import { WORKED } from "./examples.js";
 import {
@@ -27,6 +27,7 @@ let syncing = false;
 let restoring = false;
 let showingSample = false;
 let jobEmpty = false;
+let resinCustom = false;
 let currencySticky = null;
 let currencyLocked = false;
 let spoolPrice = "";
@@ -159,7 +160,7 @@ function render(result) {
   sentence.textContent = result.priceSentence;
   const perUnit = document.createElement("p");
   perUnit.className = "formula";
-  perUnit.textContent = `${result.perUnitLabel}: ${CURRENCIES[result.currency]}${result.perUnit.toFixed(4)}`;
+  perUnit.textContent = `${result.perUnitLabel}: ${formatAmount(result.perUnit, result.currency, 4)}`;
   const perHour = document.createElement("p");
   perHour.className = "formula";
   perHour.textContent = `Cost per hour: ${formatMoney(result.perHourCents, result.currency)}. ${result.perHourFormula}`;
@@ -328,19 +329,32 @@ function applyData(data, { sample = false } = {}) {
   recalc();
 }
 
+function paintExamples() {
+  for (const node of document.querySelectorAll("[data-example-us]")) {
+    const item = /** @type {HTMLElement} */ (node);
+    node.textContent = system === "metric" ? item.dataset.exampleMetric : item.dataset.exampleUs;
+  }
+}
+
 function onModeChange() {
   const next = modeOf();
   if (next === currentMode) return;
   rememberPrices();
   currentMode = next;
   paintMode(next, system);
-  const pkg = next === "resin" ? { pkg: "1000", pkgu: "ml", use: "", waste: "" } : { pkg: "1", pkgu: "kg", use: "", waste: "" };
-  putCostAmounts(pkg, system, next);
-  $("material-price").value = next === "resin" ? bottlePrice : spoolPrice;
-  clearStamp($("usage-amount"));
-  $("usage-amount").value = "";
-  clearStamp($("waste-amount"));
-  $("waste-amount").value = "";
+  if (next === "resin" && !resinCustom) {
+    if (!bottlePrice) bottlePrice = "39.00";
+    $("material-price").value = bottlePrice;
+    putCostAmounts({ pkg: "1", pkgu: "L", use: "38.5", useu: "ml", waste: "" }, system, "resin");
+  } else {
+    const pkg = next === "resin" ? { pkg: "1", pkgu: "L", use: "", waste: "" } : { pkg: "1", pkgu: "kg", use: "", waste: "" };
+    putCostAmounts(pkg, system, next);
+    $("material-price").value = next === "resin" ? bottlePrice : spoolPrice;
+    clearStamp($("usage-amount"));
+    $("usage-amount").value = "";
+    clearStamp($("waste-amount"));
+    $("waste-amount").value = "";
+  }
 }
 
 function setSystem(next) {
@@ -349,6 +363,7 @@ function setSystem(next) {
   setUnitPressed(system);
   switchCostUnits(system, currentMode);
   paintMode(currentMode, system);
+  paintExamples();
   recalc();
   saveNow();
 }
@@ -367,6 +382,9 @@ function onEdit(event) {
     target.dataset.prev = target.value;
   } else if (target.id === "package-amount" || target.id === "usage-amount" || target.id === "waste-amount") {
     clearStamp(target);
+  }
+  if (currentMode === "resin" && (target.id === "material-price" || target.id === "usage-amount" || target.id === "package-amount")) {
+    resinCustom = true;
   }
   if (target.name === "mode") onModeChange();
   if (target.id === "time-text") onTimeText();
@@ -496,7 +514,10 @@ function boot() {
     }
     applyData(data, { sample });
   }
-  saveNow();
+  paintExamples();
+  const early = /** @type {any} */ (window).__earlyUnit;
+  if ((early === "metric" || early === "us") && early !== system) setSystem(early);
+  else saveNow();
 }
 
 $("calculator").addEventListener("input", onEdit);

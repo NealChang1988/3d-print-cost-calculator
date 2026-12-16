@@ -5,7 +5,7 @@
  */
 
 import { DISCLAIMER, MARGIN_NOTE, MARKUP_NOTE } from "./copy.js";
-import { UNIT_LABELS, toGrams, toMl } from "./units.js";
+import { UNIT_LABELS, formatDisplayQty, formatQty, fromGrams, fromMl, toGrams, toMl } from "./units.js";
 
 export const CURRENCIES = {
   USD: "$",
@@ -21,12 +21,34 @@ const CURRENCY_PREFIXES = ["nt$", "us$", "au$", "ca$", "hk$", "a$", "c$", "ntd",
 const CURRENCY_CODES = /^(usd|eur|gbp|cad|twd|aud|ntd)|(?:usd|eur|gbp|cad|twd|aud|ntd)$/g;
 
 export function formatMoney(cents, currency) {
+  const amount = cents / 100;
+  return formatAmount(amount, currency, 2);
+}
+
+export function formatAmount(amount, currency, digits) {
   const prefix = CURRENCIES[currency] || "";
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(cents);
-  const whole = Math.floor(abs / 100);
-  const frac = String(abs % 100).padStart(2, "0");
-  return `${sign}${prefix}${whole}.${frac}`;
+  const sign = amount < 0 ? "-" : "";
+  const abs = Math.abs(amount);
+  const fixed = abs.toFixed(digits);
+  const [whole, frac] = fixed.split(".");
+  if (currency === "EUR") {
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return frac == null ? `${sign}${grouped} ${prefix}`.trim() : `${sign}${grouped},${frac} ${prefix}`.trim();
+  }
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return frac == null ? `${sign}${prefix}${grouped}` : `${sign}${prefix}${grouped}.${frac}`;
+}
+
+function moneyEcho(value, currency) {
+  const whole = Math.abs(value - Math.round(value)) < 1e-9;
+  return formatAmount(value, currency, whole ? 0 : 2);
+}
+
+export function normalizeDigits(raw) {
+  return String(raw == null ? "" : raw)
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFF10 + 0x30))
+    .replace(/．/g, ".")
+    .replace(/，/g, ",");
 }
 
 export function toCents(n) {
@@ -83,7 +105,7 @@ function parseGrouped(body) {
 /** Parse a pasted number or price. Does not apply range limits. */
 export function parseLooseNumber(raw) {
   if (raw == null) return { ok: false, reason: "empty" };
-  let s = String(raw).trim().replace(/\s+/g, "").replace(/^−/, "-");
+  let s = normalizeDigits(raw).trim().replace(/\s+/g, "").replace(/^−/, "-");
   if (!s) return { ok: false, reason: "empty" };
   s = s.toLowerCase();
   if (UNIT_SUFFIX.test(s)) s = s.replace(UNIT_SUFFIX, "");
@@ -127,9 +149,44 @@ const UNIT_SUFFIXES = [
  * Weight or volume. A typed unit wins over the dropdown.
  * kind is "weight" (g, kg, oz, lb) or "volume" (ml, L, fl oz, gal).
  */
-export function parseQuantity(raw, kind) {
+export function parsePower(raw) {
   if (raw == null || String(raw).trim() === "") return { ok: false, reason: "empty" };
-  let body = String(raw).trim().replace(/\s+/g, "").replace(/^−/, "-");
+  let s = normalizeDigits(raw).trim().replace(/\s+/g, "");
+  let kilo = false;
+  if (/kw$/i.test(s)) {
+    kilo = true;
+    s = s.replace(/kw$/i, "");
+  } else if (/w$/i.test(s)) {
+    s = s.replace(/w$/i, "");
+  }
+  const parsed = parseLooseNumber(s);
+  if (!parsed.ok) return parsed;
+  return { ok: true, value: kilo ? parsed.value * 1000 : parsed.value };
+}
+
+export function parseElectricity(raw) {
+  if (raw == null || String(raw).trim() === "") return { ok: false, reason: "empty" };
+  let s = normalizeDigits(raw).trim().replace(/\s+/g, "");
+  let cents = false;
+  if (/¢$/.test(s)) {
+    cents = true;
+    s = s.slice(0, -1);
+  }
+  s = s.replace(/\/kwh$/i, "");
+  const parsed = parseLooseNumber(s);
+  if (!parsed.ok) return parsed;
+  return { ok: true, value: cents ? parsed.value / 100 : parsed.value };
+}
+
+function unitsFor(kind, dropdown) {
+  const us = dropdown === "oz" || dropdown === "lb" || dropdown === "floz" || dropdown === "gal";
+  if (kind === "volume") return us ? "fl oz or gal" : "ml or L";
+  return us ? "oz or lb" : "g or kg";
+}
+
+export function parseQuantity(raw, kind, dropdown) {
+  if (raw == null || String(raw).trim() === "") return { ok: false, reason: "empty" };
+  let body = normalizeDigits(raw).trim().replace(/\s+/g, "").replace(/^−/, "-");
   if (!body) return { ok: false, reason: "empty" };
   const lower = body.toLowerCase();
   let unit = null;
@@ -146,27 +203,38 @@ export function parseQuantity(raw, kind) {
     const weight = unit === "g" || unit === "kg" || unit === "oz" || unit === "lb";
     const volume = unit === "ml" || unit === "L" || unit === "floz" || unit === "gal";
     const label = UNIT_LABELS[unit] || unit;
+    const allowed = unitsFor(kind, dropdown);
     if (kind === "weight" && !weight) {
-      return { ok: false, reason: "unit", error: `${label} is a volume unit. This field uses g, kg, oz, or lb.` };
+      return { ok: false, reason: "unit", error: `${label} is a volume unit. This field uses ${allowed}.` };
     }
     if (kind === "volume" && weight) {
-      return { ok: false, reason: "unit", error: `${label} is a weight unit. This field uses ml, L, fl oz, or gal.` };
+      return { ok: false, reason: "unit", error: `${label} is a weight unit. This field uses ${allowed}.` };
     }
     if (kind === "volume" && !volume) {
-      return { ok: false, reason: "unit", error: `${label} is not a volume unit. This field uses ml, L, fl oz, or gal.` };
+      return { ok: false, reason: "unit", error: `${label} is not a volume unit. This field uses ${allowed}.` };
     }
   }
   return { ok: true, value, unit };
 }
 
-export function quantityNote(raw, kind, _dropdown) {
-  const parsed = parseQuantity(raw, kind);
+export function displayQuantity(raw, kind, dropdown) {
+  const parsed = parseQuantity(raw, kind, dropdown);
+  if (!parsed.ok) return "";
+  const unit = parsed.unit || dropdown;
+  if (!unit) return "";
+  return `${formatQty(parsed.value)} ${UNIT_LABELS[unit] || unit}`;
+}
+
+export function quantityNote(raw, kind, dropdown) {
+  const parsed = parseQuantity(raw, kind, dropdown);
   if (!parsed.ok) {
     return parsed.reason === "unit" ? { error: parsed.error, note: "" } : { error: "", note: "" };
   }
-  if (!parsed.unit) return { error: "", note: "" };
-  const amount = String(raw).trim().replace(/\s*(fl oz|floz|in³|in3|cm³|cm3|mm³|mm3|kg|ml|lb|oz|gal|g|l)\s*$/i, "").trim();
-  return { error: "", note: `Read as ${amount} ${UNIT_LABELS[parsed.unit] || parsed.unit}` };
+  const text = displayQuantity(raw, kind, dropdown);
+  if (!text) return { error: "", note: "" };
+  const plain = formatQty(parsed.value);
+  if (!parsed.unit && normalizeDigits(raw).trim() === plain) return { error: "", note: "" };
+  return { error: "", note: `Read as ${text}` };
 }
 
 const CURRENCY_MARKERS = [
@@ -396,6 +464,28 @@ function toBase(amount, unit) {
   return amount;
 }
 
+function fromBaseAmount(amount, unit) {
+  if (unit === "g" || unit === "kg" || unit === "oz" || unit === "lb") {
+    const shown = fromGrams(amount, unit);
+    return shown == null ? amount : shown;
+  }
+  if (unit === "ml" || unit === "L" || unit === "floz" || unit === "gal") {
+    const shown = fromMl(amount, unit);
+    return shown == null ? amount : shown;
+  }
+  return amount;
+}
+
+function limitText(base, unit) {
+  const shown = fromBaseAmount(base, unit);
+  const abs = Math.abs(shown);
+  const places = abs >= 100 ? 0 : abs >= 10 ? 1 : abs >= 1 ? 2 : 4;
+  const factor = 10 ** places;
+  const rounded = Math.round((shown + Number.EPSILON) * factor) / factor;
+  const text = Number.isInteger(rounded) ? rounded.toLocaleString("en-US") : String(rounded);
+  return `${text} ${UNIT_LABELS[unit] || unit}`;
+}
+
 /**
  * @param {string} raw
  * @param {{ label: string, required?: boolean, allowBlankZero?: boolean, min?: number, max?: number, money?: boolean }} spec
@@ -420,13 +510,32 @@ function fieldNumber(raw, spec) {
   return { value: parsed.value, blank: false };
 }
 
+function decorated(raw, value) {
+  const text = normalizeDigits(raw == null ? "" : raw).replace(/\s+/g, "").toLowerCase();
+  return text !== "" && text !== String(value) && text !== trimNum(value);
+}
+
+function usesUsUnits(unit) {
+  return unit === "oz" || unit === "lb" || unit === "floz" || unit === "gal";
+}
+
+function sampleAmount(kind, unit) {
+  if (kind === "volume") return usesUsUnits(unit) ? "1.3 fl oz" : "38.5 ml";
+  return usesUsUnits(unit) ? "3.08 oz" : "87.4 g";
+}
+
+function sampleLike(kind, unit) {
+  if (kind === "volume") return usesUsUnits(unit) ? "1.3 fl oz or 0.25 gal" : "38.5 ml or 1 L";
+  return usesUsUnits(unit) ? "3.08 oz or 1.5 lb" : "87.4 or 1.2 kg";
+}
+
 function line(id, label, unrounded, formula) {
   const cents = toCents(unrounded);
   return { id, label, cents, formula };
 }
 
 function readAmount(raw, { label, kind, dropdown, required }) {
-  const parsed = parseQuantity(raw, kind);
+  const parsed = parseQuantity(raw, kind, dropdown);
   if (!parsed.ok) {
     if (parsed.reason === "empty") {
       if (!required) return { blank: true, base: 0 };
@@ -436,13 +545,13 @@ function readAmount(raw, { label, kind, dropdown, required }) {
       return { error: `${label}: ${parsed.error} Nothing is calculated from that value.` };
     }
     return {
-      error: `${label} is not a number. Enter a value like ${kind === "volume" ? "38.5 or 12 ml" : "87.4 or 1.2 kg"}.`,
+      error: `${label} is not a number. Enter a value like ${sampleLike(kind, dropdown)}.`,
     };
   }
   if (parsed.value < 0) return { error: `${label} cannot be negative.` };
   const unit = parsed.unit || dropdown;
   if (!packageUnitOk(kind === "volume" ? "resin" : "filament", unit)) {
-    return { error: `${label} needs a ${kind === "volume" ? "ml, L, fl oz, or gal" : "g, kg, oz, or lb"} unit.` };
+    return { error: `${label} needs a ${unitsFor(kind, dropdown)} unit.` };
   }
   return { blank: false, base: toBase(parsed.value, unit) };
 }
@@ -458,7 +567,16 @@ export function calculate(input) {
     ? { price: "Bottle price", pack: "Bottle volume", usage: "Print volume", waste: "Extra waste" }
     : { price: "Spool price", pack: "Spool weight", usage: "Print weight", waste: "Extra waste" };
   const unitName = mode === "resin" ? "ml" : "g";
-  const packMaxLabel = mode === "resin" ? "20 L" : "20 kg";
+  const usUsage = input.usageUnit === "oz" || input.usageUnit === "lb" || input.usageUnit === "floz" || input.usageUnit === "gal";
+  const usageRange = usUsage
+    ? `${limitText(0.01, input.usageUnit)} to ${limitText(50000, input.usageUnit)}`
+    : `0.01 ${unitName} to 50,000 ${unitName}`;
+  const wasteMax = usUsage
+    ? limitText(50000, input.wasteUnit || input.usageUnit)
+    : `50,000 ${unitName}`;
+  const packMaxLabel = input.packageUnit === "oz" || input.packageUnit === "lb" || input.packageUnit === "floz" || input.packageUnit === "gal"
+    ? limitText(20000, input.packageUnit)
+    : (mode === "resin" ? "20 L" : "20 kg");
 
   const kind = mode === "resin" ? "volume" : "weight";
   const price = fieldNumber(input.materialPrice, {
@@ -501,10 +619,10 @@ export function calculate(input) {
   let usageBase = null;
   if (usage.error) {
     errors.push(usage.error.startsWith("Enter ")
-      ? `Enter ${names.usage}, for example ${mode === "resin" ? "38.5 ml" : "87.4 g"}.`
+      ? `Enter ${names.usage}, for example ${sampleAmount(kind, input.usageUnit)}.`
       : usage.error);
   } else if (usage.base < 0.01 || usage.base > 50000) {
-    errors.push(`${names.usage} must be from 0.01 ${unitName} to 50,000 ${unitName}. Enter an amount in that range.`);
+    errors.push(`${names.usage} must be from ${usageRange}. Enter an amount in that range.`);
   } else {
     usageBase = usage.base;
   }
@@ -521,7 +639,7 @@ export function calculate(input) {
       ? "Extra waste cannot be negative. Enter 0 or leave it blank."
       : waste.error);
   } else if (!waste.blank && waste.base > 50000) {
-    errors.push(`Extra waste must be 50,000 ${unitName} or less.`);
+    errors.push(`Extra waste must be ${wasteMax} or less.`);
   } else if (!waste.blank) {
     wasteBase = waste.base;
   }
@@ -540,33 +658,28 @@ export function calculate(input) {
     hours = time.hours;
   }
 
-  const power = fieldNumber(input.power, { label: "Power (W)", required: true, min: 0 });
+  const power = parsePower(input.power);
   let watts = null;
-  if (power.error) {
-    errors.push(power.error.startsWith("Enter ")
+  if (!power.ok) {
+    errors.push(power.reason === "empty"
       ? "Enter Power (W), a number from 1 to 5,000."
-      : power.error.includes("at least")
-        ? "Power (W) cannot be negative. Enter a number from 1 to 5,000."
-        : "Power (W) is not a number. Enter a number from 1 to 5,000.");
+      : "Power (W) is not a number. Enter a number from 1 to 5,000.");
+  } else if (power.value < 0) {
+    errors.push("Power (W) cannot be negative. Enter a number from 1 to 5,000.");
   } else if (power.value < 1 || power.value > 5000) {
     errors.push("Power (W) must be from 1 to 5,000. Enter a wattage in that range.");
   } else {
     watts = power.value;
   }
 
-  const electricity = fieldNumber(input.electricity, {
-    label: "Electricity price",
-    required: true,
-    min: 0,
-    money: true,
-  });
+  const electricity = parseElectricity(input.electricity);
   let kwh = null;
-  if (electricity.error) {
-    errors.push(electricity.error.startsWith("Enter ")
+  if (!electricity.ok) {
+    errors.push(electricity.reason === "empty"
       ? "Enter Electricity price for one kWh, for example 0.16."
-      : electricity.error.includes("at least")
-        ? "Electricity price cannot be negative. Enter 0 or a positive price."
-        : "Electricity price is not a number. Enter a price like 0.16.");
+      : "Electricity price is not a number. Enter a price like 0.16.");
+  } else if (electricity.value < 0) {
+    errors.push("Electricity price cannot be negative. Enter 0 or a positive price.");
   } else {
     kwh = electricity.value;
   }
@@ -692,15 +805,15 @@ export function calculate(input) {
   const usedBase = usageBase + wasteBase;
   const materialRaw = (usedBase / packBase) * price.value;
   const shown = input.shown && typeof input.shown === "object" ? input.shown : null;
-  const usageLabel = shown && shown.usage ? shown.usage : `${trimNum(usageBase)} ${unitName}`;
-  const packLabel = shown && shown.pack ? shown.pack : `${trimNum(packBase)} ${unitName}`;
+  const usageLabel = shown && shown.usage ? shown.usage : `${formatDisplayQty(usageBase, unitName)} ${unitName}`;
+  const packLabel = shown && shown.pack ? shown.pack : `${formatDisplayQty(packBase, unitName)} ${unitName}`;
   const wasteLabel = shown && shown.waste
     ? shown.waste
-    : (wasteBase > 0 ? `${trimNum(wasteBase)} ${unitName}` : "0");
-  const usedLabel = shown && shown.used ? shown.used : `${trimNum(usedBase)} ${unitName}`;
-  const materialFormula = `(${usedLabel} ÷ ${packLabel}) × ${trimNum(price.value)} = ${moneyPlain(materialRaw)}`;
+    : (wasteBase > 0 ? `${formatDisplayQty(wasteBase, unitName)} ${unitName}` : "0");
+  const usedLabel = shown && shown.used ? shown.used : `${formatDisplayQty(usedBase, unitName)} ${unitName}`;
+  const materialFormula = `(${usedLabel} ÷ ${packLabel}) × ${moneyInput(price.value, currency)} = ${moneyPlain(materialRaw, currency)}`;
   const electricityRaw = (watts / 1000) * hours * kwh;
-  const electricityFormula = `(${trimNum(watts)} ÷ 1000) × (${time.formula}) × ${trimNum(kwh)} = ${moneyPlain(electricityRaw)}`;
+  const electricityFormula = `(${trimNum(watts)} ÷ 1000) × (${time.formula}) × ${moneyInput(kwh, currency)} = ${moneyPlain(electricityRaw, currency)}`;
 
   const lines = [
     line("material", "Material", materialRaw, materialFormula),
@@ -713,7 +826,7 @@ export function calculate(input) {
       "labor",
       "Labor",
       laborRaw,
-      `(${trimNum(laborMinutes)} ÷ 60) × ${trimNum(hourly)} = ${moneyPlain(laborRaw)}`,
+      `(${trimNum(laborMinutes)} ÷ 60) × ${moneyInput(hourly, currency)} = ${moneyPlain(laborRaw, currency)}`,
     ));
   }
   if (useWear) {
@@ -722,11 +835,11 @@ export function calculate(input) {
       "wear",
       "Machine wear",
       wearRaw,
-      `(${trimNum(machinePrice)} ÷ ${trimNum(machineHours)}) × (${time.formula}) = ${moneyPlain(wearRaw)}`,
+      `(${moneyInput(machinePrice, currency)} ÷ ${trimNum(machineHours)}) × (${time.formula}) = ${moneyPlain(wearRaw, currency)}`,
     ));
   }
   if (useOther) {
-    lines.push(line("other", "Other costs", otherValue, `${trimNum(otherValue)} = ${moneyPlain(otherValue)}`));
+    lines.push(line("other", "Other costs", otherValue, `${moneyInput(otherValue, currency)} = ${moneyPlain(otherValue, currency)}`));
   }
 
   if (lines.some((item) => item.cents == null)) {
@@ -737,7 +850,7 @@ export function calculate(input) {
   }
 
   const subtotalCents = lines.reduce((sum, item) => sum + item.cents, 0);
-  const subtotalFormula = `${lines.map((item) => moneyPlain(item.cents / 100)).join(" + ")} = ${moneyPlain(subtotalCents / 100)}`;
+  const subtotalFormula = `${lines.map((item) => moneyPlain(item.cents / 100, currency)).join(" + ")} = ${moneyPlain(subtotalCents / 100, currency)}`;
   let successCents = subtotalCents;
   let failureShareCents = null;
   let failureFormula = null;
@@ -750,8 +863,8 @@ export function calculate(input) {
     }
     successCents = successRounded;
     failureShareCents = successCents - subtotalCents;
-    successFormula = `${moneyPlain(subtotalCents / 100)} ÷ (1 − ${trimNum(failureRate)}/100) = ${moneyPlain(successCents / 100)}`;
-    failureFormula = `${moneyPlain(successCents / 100)} - ${moneyPlain(subtotalCents / 100)} = ${moneyPlain(failureShareCents / 100)}`;
+    successFormula = `${moneyPlain(subtotalCents / 100, currency)} ÷ (1 − ${trimNum(failureRate)}/100) = ${moneyPlain(successCents / 100, currency)}`;
+    failureFormula = `${moneyPlain(successCents / 100, currency)} - ${moneyPlain(subtotalCents / 100, currency)} = ${moneyPlain(failureShareCents / 100, currency)}`;
   }
 
   const priceRaw = method === "markup"
@@ -762,13 +875,13 @@ export function calculate(input) {
     return { ok: false, errors: ["This number is too large to calculate. Enter a smaller one."] };
   }
   const priceFormula = method === "markup"
-    ? `${moneyPlain(successCents / 100)} × (1 + ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100)}`
-    : `${moneyPlain(successCents / 100)} ÷ (1 − ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100)}`;
+    ? `${moneyPlain(successCents / 100, currency)} × (1 + ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100, currency)}`
+    : `${moneyPlain(successCents / 100, currency)} ÷ (1 − ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100, currency)}`;
   const priceSentence = method === "markup"
     ? `Suggested price uses markup, not margin. Price = cost × (1 + ${trimNum(pricePercent)}/100).`
     : `Suggested price uses margin, not markup. Price = cost ÷ (1 − ${trimNum(pricePercent)}/100).`;
 
-  const perBase = lines[0].cents / 100 / usedBase;
+  const perBase = materialRaw / usedBase;
   const perHourRaw = (successCents / 100) / hours;
   const perHourCents = toCents(perHourRaw);
   if (perHourCents == null) {
@@ -784,7 +897,9 @@ export function calculate(input) {
     `${names.usage} ${usageLabel}`,
     wasteBase > 0 ? `Extra waste ${wasteLabel}` : null,
     `${names.pack} ${packLabel}`,
-    `${names.price} ${trimNum(price.value)}`,
+    `${names.price} ${moneyEcho(price.value, currency)}`,
+    decorated(input.power, watts) ? `Power ${trimNum(watts)} W` : null,
+    decorated(input.electricity, kwh) ? `Electricity price ${moneyEcho(kwh, currency)}` : null,
   ].filter(Boolean).join("; ");
 
   const partName = String(input.partName || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 80);
@@ -811,7 +926,7 @@ export function calculate(input) {
     perHourCents,
     perHourFormula: perHourCents == null
       ? ""
-      : `${moneyPlain(successCents / 100)} ÷ (${time.formula}) = ${moneyPlain(perHourCents / 100)}`,
+      : `${moneyPlain(successCents / 100, currency)} ÷ (${time.formula}) = ${moneyPlain(perHourCents / 100, currency)}`,
     readAs,
     timeDisplay: time.display,
     partName,
@@ -820,12 +935,14 @@ export function calculate(input) {
   };
 }
 
-function moneyPlain(n) {
+function moneyPlain(n, currency) {
   const c = toCents(n);
   if (c == null) return "";
-  const sign = c < 0 ? "-" : "";
-  const abs = Math.abs(c);
-  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  return formatMoney(c, currency);
+}
+
+function moneyInput(n, currency) {
+  return moneyEcho(n, currency);
 }
 
 export function plainText(result, toolName) {
@@ -850,7 +967,7 @@ export function plainText(result, toolName) {
   lines.push(`Suggested price: ${formatMoney(result.priceCents, result.currency)}`);
   lines.push(result.priceSentence);
   lines.push(result.priceFormula);
-  lines.push(`${result.perUnitLabel}: ${result.perUnit.toFixed(4)}`);
+  lines.push(`${result.perUnitLabel}: ${formatAmount(result.perUnit, result.currency, 4)}`);
   if (result.perHourCents != null) {
     lines.push(`Cost per hour: ${formatMoney(result.perHourCents, result.currency)}`);
     lines.push(result.perHourFormula);
