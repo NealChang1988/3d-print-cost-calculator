@@ -17,10 +17,8 @@ function trimNum(n) {
   return s === "-0" ? "0" : s;
 }
 
-function moneyPlain(cents) {
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(cents);
-  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+function moneyPlain(cents, currency) {
+  return formatMoney(cents, currency);
 }
 
 function blank(raw) {
@@ -68,8 +66,8 @@ function quoteMethod(costCents, percent, kind, currency, feePercent) {
   const profitCents = priceCents - costCents;
   const shareCents = priceCents === 0 ? null : toCents((profitCents / priceCents) * 100);
   const formula = kind === "markup"
-    ? `${moneyPlain(costCents)} × (1 + ${trimNum(percent)}/100) = ${moneyPlain(priceCents)}`
-    : `${moneyPlain(costCents)} ÷ (1 − ${trimNum(percent)}/100) = ${moneyPlain(priceCents)}`;
+    ? `${moneyPlain(costCents, currency)} × (1 + ${trimNum(percent)}/100) = ${moneyPlain(priceCents, currency)}`
+    : `${moneyPlain(costCents, currency)} ÷ (1 − ${trimNum(percent)}/100) = ${moneyPlain(priceCents, currency)}`;
   const out = {
     priceCents,
     price: formatMoney(priceCents, currency),
@@ -89,9 +87,9 @@ function quoteMethod(costCents, percent, kind, currency, feePercent) {
     out.left = formatMoney(leftCents, currency);
     out.leftMinusCostCents = leftMinusCostCents;
     out.leftMinusCost = formatMoney(leftMinusCostCents, currency);
-    out.feeFormula = `${moneyPlain(priceCents)} × (${trimNum(feePercent)}/100) = ${moneyPlain(feeCents)}`;
-    out.leftFormula = `${moneyPlain(priceCents)} − ${moneyPlain(feeCents)} = ${moneyPlain(leftCents)}`;
-    out.leftMinusCostFormula = `${moneyPlain(leftCents)} − ${moneyPlain(costCents)} = ${moneyPlain(leftMinusCostCents)}`;
+    out.feeFormula = `${moneyPlain(priceCents, currency)} × (${trimNum(feePercent)}/100) = ${moneyPlain(feeCents, currency)}`;
+    out.leftFormula = `${moneyPlain(priceCents, currency)} − ${moneyPlain(feeCents, currency)} = ${moneyPlain(leftCents, currency)}`;
+    out.leftMinusCostFormula = `${moneyPlain(leftCents, currency)} − ${moneyPlain(costCents, currency)} = ${moneyPlain(leftMinusCostCents, currency)}`;
   }
   return out;
 }

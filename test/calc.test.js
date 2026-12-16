@@ -69,12 +69,12 @@ test("example A matches $2.01, $0.10, $5.00, $7.11, $10.67", () => {
     subtotal: "$7.11",
   });
   const result = calculate(exampleA());
-  assert.match(result.successFormula, /2\.01 \+ 0\.10 \+ 5\.00 = 7\.11/);
-  assert.match(result.priceFormula, /7\.11 × \(1 \+ 50\/100\) = 10\.67/);
+  assert.match(result.successFormula, /\$2\.01 \+ \$0\.10 \+ \$5\.00 = \$7\.11/);
+  assert.match(result.priceFormula, /\$7\.11 × \(1 \+ 50\/100\) = \$10\.67/);
   assert.match(result.priceSentence, /markup, not margin/);
   assert.equal(result.priceSentence.includes("margin, not markup"), false);
   const labor = result.lines.find((line) => line.id === "labor");
-  assert.equal(labor.formula, "(15 ÷ 60) × 20 = 5.00");
+  assert.equal(labor.formula, "(15 ÷ 60) × $20 = $5.00");
   const text = plainText(result, "3D Print Cost Calculator");
   assert.match(text, /\$10\.67/);
   assert.ok(text.includes(DISCLAIMER));
@@ -118,7 +118,7 @@ test("example B matches $0.43, $7.54, $0.40, $7.94, $13.23", () => {
   assert.equal(got.success, "$7.94");
   assert.equal(got.price, "$13.23");
   assert.match(result.priceSentence, /margin, not markup/);
-  assert.match(result.priceFormula, /7\.94 ÷ \(1 − 40\/100\) = 13\.23/);
+  assert.match(result.priceFormula, /\$7\.94 ÷ \(1 − 40\/100\) = \$13\.23/);
 });
 
 test("example C matches $0.46, $0.07, $0.53, $1.06", () => {

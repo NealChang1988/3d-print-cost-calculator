@@ -811,9 +811,9 @@ export function calculate(input) {
     ? shown.waste
     : (wasteBase > 0 ? `${formatDisplayQty(wasteBase, unitName)} ${unitName}` : "0");
   const usedLabel = shown && shown.used ? shown.used : `${formatDisplayQty(usedBase, unitName)} ${unitName}`;
-  const materialFormula = `(${usedLabel} ÷ ${packLabel}) × ${trimNum(price.value)} = ${moneyPlain(materialRaw)}`;
+  const materialFormula = `(${usedLabel} ÷ ${packLabel}) × ${moneyInput(price.value, currency)} = ${moneyPlain(materialRaw, currency)}`;
   const electricityRaw = (watts / 1000) * hours * kwh;
-  const electricityFormula = `(${trimNum(watts)} ÷ 1000) × (${time.formula}) × ${trimNum(kwh)} = ${moneyPlain(electricityRaw)}`;
+  const electricityFormula = `(${trimNum(watts)} ÷ 1000) × (${time.formula}) × ${moneyInput(kwh, currency)} = ${moneyPlain(electricityRaw, currency)}`;
 
   const lines = [
     line("material", "Material", materialRaw, materialFormula),
@@ -826,7 +826,7 @@ export function calculate(input) {
       "labor",
       "Labor",
       laborRaw,
-      `(${trimNum(laborMinutes)} ÷ 60) × ${trimNum(hourly)} = ${moneyPlain(laborRaw)}`,
+      `(${trimNum(laborMinutes)} ÷ 60) × ${moneyInput(hourly, currency)} = ${moneyPlain(laborRaw, currency)}`,
     ));
   }
   if (useWear) {
@@ -835,11 +835,11 @@ export function calculate(input) {
       "wear",
       "Machine wear",
       wearRaw,
-      `(${trimNum(machinePrice)} ÷ ${trimNum(machineHours)}) × (${time.formula}) = ${moneyPlain(wearRaw)}`,
+      `(${moneyInput(machinePrice, currency)} ÷ ${trimNum(machineHours)}) × (${time.formula}) = ${moneyPlain(wearRaw, currency)}`,
     ));
   }
   if (useOther) {
-    lines.push(line("other", "Other costs", otherValue, `${trimNum(otherValue)} = ${moneyPlain(otherValue)}`));
+    lines.push(line("other", "Other costs", otherValue, `${moneyInput(otherValue, currency)} = ${moneyPlain(otherValue, currency)}`));
   }
 
   if (lines.some((item) => item.cents == null)) {
@@ -850,7 +850,7 @@ export function calculate(input) {
   }
 
   const subtotalCents = lines.reduce((sum, item) => sum + item.cents, 0);
-  const subtotalFormula = `${lines.map((item) => moneyPlain(item.cents / 100)).join(" + ")} = ${moneyPlain(subtotalCents / 100)}`;
+  const subtotalFormula = `${lines.map((item) => moneyPlain(item.cents / 100, currency)).join(" + ")} = ${moneyPlain(subtotalCents / 100, currency)}`;
   let successCents = subtotalCents;
   let failureShareCents = null;
   let failureFormula = null;
@@ -863,8 +863,8 @@ export function calculate(input) {
     }
     successCents = successRounded;
     failureShareCents = successCents - subtotalCents;
-    successFormula = `${moneyPlain(subtotalCents / 100)} ÷ (1 − ${trimNum(failureRate)}/100) = ${moneyPlain(successCents / 100)}`;
-    failureFormula = `${moneyPlain(successCents / 100)} - ${moneyPlain(subtotalCents / 100)} = ${moneyPlain(failureShareCents / 100)}`;
+    successFormula = `${moneyPlain(subtotalCents / 100, currency)} ÷ (1 − ${trimNum(failureRate)}/100) = ${moneyPlain(successCents / 100, currency)}`;
+    failureFormula = `${moneyPlain(successCents / 100, currency)} - ${moneyPlain(subtotalCents / 100, currency)} = ${moneyPlain(failureShareCents / 100, currency)}`;
   }
 
   const priceRaw = method === "markup"
@@ -875,8 +875,8 @@ export function calculate(input) {
     return { ok: false, errors: ["This number is too large to calculate. Enter a smaller one."] };
   }
   const priceFormula = method === "markup"
-    ? `${moneyPlain(successCents / 100)} × (1 + ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100)}`
-    : `${moneyPlain(successCents / 100)} ÷ (1 − ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100)}`;
+    ? `${moneyPlain(successCents / 100, currency)} × (1 + ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100, currency)}`
+    : `${moneyPlain(successCents / 100, currency)} ÷ (1 − ${trimNum(pricePercent)}/100) = ${moneyPlain(priceCents / 100, currency)}`;
   const priceSentence = method === "markup"
     ? `Suggested price uses markup, not margin. Price = cost × (1 + ${trimNum(pricePercent)}/100).`
     : `Suggested price uses margin, not markup. Price = cost ÷ (1 − ${trimNum(pricePercent)}/100).`;
@@ -926,7 +926,7 @@ export function calculate(input) {
     perHourCents,
     perHourFormula: perHourCents == null
       ? ""
-      : `${moneyPlain(successCents / 100)} ÷ (${time.formula}) = ${moneyPlain(perHourCents / 100)}`,
+      : `${moneyPlain(successCents / 100, currency)} ÷ (${time.formula}) = ${moneyPlain(perHourCents / 100, currency)}`,
     readAs,
     timeDisplay: time.display,
     partName,
@@ -935,12 +935,14 @@ export function calculate(input) {
   };
 }
 
-function moneyPlain(n) {
+function moneyPlain(n, currency) {
   const c = toCents(n);
   if (c == null) return "";
-  const sign = c < 0 ? "-" : "";
-  const abs = Math.abs(c);
-  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  return formatMoney(c, currency);
+}
+
+function moneyInput(n, currency) {
+  return moneyEcho(n, currency);
 }
 
 export function plainText(result, toolName) {

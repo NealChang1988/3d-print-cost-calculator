@@ -90,6 +90,40 @@ test("item 5 groups money by thousands", () => {
   assert.equal(formatMoney(201, "TWD"), "NT$2.01");
 });
 
+test("item 5 formula lines use the card's currency format", () => {
+  const shown = { per: "oz", perFactor: 28.349523125, usage: "3.083 oz", pack: "2.205 lb", waste: "", used: "3.083 oz" };
+  const big = calculate(exampleA({ materialPrice: "99999999", shown }));
+  assert.equal(big.ok, true, big.errors && big.errors.join("; "));
+  const material = big.lines.find((line) => line.id === "material");
+  assert.equal(material.formula, "(3.083 oz ÷ 2.205 lb) × $99,999,999 = $8,739,999.91");
+  assert.equal(big.successFormula, "$8,739,999.91 + $0.10 + $5.00 = $8,740,005.01");
+  assert.equal(big.priceFormula, "$8,740,005.01 × (1 + 50/100) = $13,110,007.52");
+  const copy = plainText(big, "3D Print Cost Calculator");
+  assert.match(copy, /× \$99,999,999 = \$8,739,999\.91/);
+  assert.match(copy, /\$8,739,999\.91 \+ \$0\.10 \+ \$5\.00 = \$8,740,005\.01/);
+  assert.equal(copy.includes("99999999"), false);
+  assert.equal(copy.includes("8739999.91"), false);
+  const sample = calculate(exampleA());
+  assert.equal(formatMoney(sample.successCents, "USD"), "$7.11");
+  assert.equal(formatMoney(sample.priceCents, "USD"), "$10.67");
+  assert.match(sample.priceFormula, /\$7\.11 × \(1 \+ 50\/100\) = \$10\.67/);
+  const priced = sellingPrices({
+    source: "known",
+    knownCost: "7.11",
+    currency: "USD",
+    markupPercent: "50",
+    marginPercent: "40",
+    quantity: "1",
+  });
+  assert.equal(priced.ok, true);
+  const quote = /** @type {any} */ (priced);
+  assert.equal(quote.markup.formula, "$7.11 × (1 + 50/100) = $10.67");
+  assert.match(pricePlainText(priced, "3D Printing Price Calculator"), /\$7\.11 × \(1 \+ 50\/100\) = \$10\.67/);
+  const eur = calculate(exampleA({ currency: "EUR", materialPrice: "99999999", shown }));
+  const eurMaterial = eur.lines.find((line) => line.id === "material").formula;
+  assert.match(eurMaterial, /× 99\.999\.999 € = 8\.739\.999,91 €/);
+});
+
 test("item 9 production build without SITE_URL fails and preview build still warns", async () => {
   await assert.rejects(
     () => buildSite({ production: true, outDir: path.join(tmpdir(), "no-site-url") }),
