@@ -442,8 +442,8 @@ function onModeChange() {
   currentMode = next;
   paintMode(next, system);
   if (next === "resin" && !resinCustom) {
-    bottlePrice = "39.00";
-    $("material-price").value = "39.00";
+    if (!bottlePrice) bottlePrice = "39.00";
+    $("material-price").value = bottlePrice;
     putCostAmounts({ pkg: "1", pkgu: "L", use: "38.5", useu: "ml", waste: "" }, system, "resin");
   } else {
     const pkg = next === "resin" ? { pkg: "1", pkgu: "L", use: "", waste: "" } : { pkg: "1", pkgu: "kg", use: "", waste: "" };

@@ -231,6 +231,16 @@ test("checker round holds in the browser", { timeout: 180000 }, async () => {
     assert.equal(resin.volume, "1.302");
     assert.match(resin.text, /\$1\.50/);
     assert.equal(resin.copy, false);
+    await evaluate(tab.client, `(() => {
+      const price = document.getElementById("material-price");
+      price.value = "12.50";
+      price.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById("mode-filament").click();
+    })()`);
+    await goto(tab.client, `${origin}/`);
+    await evaluate(tab.client, `document.getElementById("mode-resin").click()`);
+    const kept = await evaluate(tab.client, `document.getElementById("material-price").value`);
+    assert.equal(kept, "12.50");
 
     const footer = await evaluate(tab.client, `(() => {
       const links = [...document.querySelectorAll("main .also a")].map((a) => ({
