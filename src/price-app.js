@@ -7,6 +7,7 @@ import {
   paintMode,
   putCostAmounts,
   readAmounts,
+  shownAmounts,
   switchCostUnits,
 } from "./cost-fields.js";
 import { clearStamp, ensureStamp, onUnitChanged } from "./fields.js";
@@ -79,6 +80,7 @@ function readSelling() {
       otherCosts: $("other-costs").value,
       failureRate: $("failure-rate").value,
       partName: $("part-name").value,
+      shown: shownAmounts(),
     },
   };
 }
@@ -283,14 +285,14 @@ function updateBar(result) {
   $("bar-margin").textContent = result.margin.price;
 }
 
-function recalc(fromSelector) {
+function recalc(fromSelector, scroll) {
   applySource();
   syncCurrency(fromSelector);
   refreshQtyNotes();
   const result = sellingPrices(readSelling());
   render(result);
   updateBar(result);
-  if (result.ok && !quietScroll) placeFormulaAboveBar();
+  if (result.ok && !quietScroll && scroll) placeFormulaAboveBar();
 }
 
 function onTimeText() {
@@ -481,7 +483,7 @@ function onEdit(event) {
   jobEmpty = false;
   showJobButtons({ sample: false, empty: false });
   saveNow();
-  recalc(target.id === "currency");
+  recalc(target.id === "currency", event.type === "input");
 }
 
 function priceBarHeight() {
@@ -575,6 +577,7 @@ function boot() {
       if (saved.electricity) data.kwh = saved.electricity;
       if (saved.hourlyRate) data.rate = saved.hourlyRate;
       if (saved.spoolPrice) data.price = saved.spoolPrice;
+      if (saved.labor) data.labor = saved.labor;
     }
     applyData(data, { sample: true });
   }

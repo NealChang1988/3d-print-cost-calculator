@@ -181,6 +181,12 @@ button, a.button {
 }
 
 button:disabled { opacity: 0.55; }
+
+.unit-switch button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
 #copy-result { background: var(--accent); color: var(--accent-ink); }
 .actions { margin-top: 0.7rem; flex-wrap: wrap; }
 #reset { margin-top: 0.2rem; }
@@ -228,12 +234,20 @@ th, td {
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @media (max-width: 859px) {
+  header, main { padding: 0.1rem 0.6rem 0; }
   header > nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 0.15rem;
   }
+  h1 { font-size: 1.45rem; line-height: 1.1; margin: 0.05rem 0 0.15rem; }
+  .lede { margin: 0 0 0.3rem; }
+  .inputs { padding: 0.4rem 0.55rem; }
+  .field { margin-bottom: 0.3rem; }
+  .work-head { gap: 0.2rem; }
+  .save-note, .sample-note { line-height: 1.25; }
+  #unit-hint { margin: 0; }
   #margin-formula { scroll-margin-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
-  .pair { grid-template-columns: 1fr; }
 }
 
 @media (min-width: 860px) {
@@ -253,7 +267,7 @@ th, td {
 
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 0.65rem;
   margin-bottom: 0.35rem;
 }
@@ -266,8 +280,17 @@ th, td {
   background: #fff;
 }
 
-.pair .line-head { flex-wrap: wrap; }
+.pair .line-head {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.15rem;
+}
 .pair .line-head strong { white-space: normal; }
+
+@media (min-width: 860px) {
+  .pair { grid-template-columns: 1fr 1fr; }
+}
 
 .field.is-error input,
 .field.is-error select {

@@ -22,6 +22,7 @@ import { check as savedCheck } from "../gate-checks-proposed/saved-settings-mani
 import { check as resultCheck } from "../gate-checks-proposed/result-on-first-load.mjs";
 import { check as floorCheck } from "../gate-checks-proposed/type-and-tap-floor.mjs";
 import { check as navCheck } from "../gate-checks-proposed/tools-one-tap.mjs";
+import { check as pressedCheck } from "../gate-checks-proposed/pressed-toggle-style.mjs";
 
 const CHROME = [
   process.env.CHROME_PATH,
@@ -396,6 +397,19 @@ test("items 1 to 7 hold in the browser on a fresh profile", { timeout: 180000 },
     }))()`);
     assert.match(home.text, /\$7\.11/);
     assert.match(home.text, /\$10\.67/);
+    const readAs = await evaluate(mobile.client, `document.getElementById("result-body").innerText`);
+    assert.match(readAs, /3\.083 oz/);
+    assert.match(readAs, /2\.205 lb/);
+    assert.equal(readAs.includes("87.4 g"), false);
+    assert.equal(readAs.includes("1000 g"), false);
+    const pressedLook = await evaluate(mobile.client, `(() => {
+      const on = getComputedStyle(document.getElementById("units-us"));
+      const off = getComputedStyle(document.getElementById("units-metric"));
+      return { on: on.backgroundColor, off: off.backgroundColor, onColor: on.color, offColor: off.color };
+    })()`);
+    assert.notEqual(pressedLook.on, pressedLook.off);
+    assert.notEqual(pressedLook.onColor, pressedLook.offColor);
+    assert.deepEqual(await pressedCheck(page, { toolPage: true }), []);
     assert.match(home.bar, /\$7\.11/);
     assert.match(home.bar, /\$10\.67/);
     assert.equal(home.unit, "lb");
@@ -536,10 +550,73 @@ test("items 1 to 7 hold in the browser on a fresh profile", { timeout: 180000 },
     assert.equal(invalid.includes("NaN"), false);
 
     await fresh("/3d-printing-price-calculator/");
+    const pricePos = await evaluate(mobile.client, `(() => {
+      const box = (id) => document.getElementById(id).getBoundingClientRect();
+      const markup = document.querySelector("#price-markup");
+      const margin = document.querySelector("#price-margin");
+      const markupLabel = markup ? markup.parentElement.querySelector("span").getBoundingClientRect() : null;
+      const marginLabel = margin ? margin.parentElement.querySelector("span").getBoundingClientRect() : null;
+      return {
+        source: box("source-known").bottom,
+        input: box("material-price").bottom,
+        height: window.innerHeight,
+        markupBelow: markup && markupLabel ? markup.getBoundingClientRect().top >= markupLabel.bottom - 1 : false,
+        marginBelow: margin && marginLabel ? margin.getBoundingClientRect().top >= marginLabel.bottom - 1 : false,
+      };
+    })()`);
+    assert.ok(pricePos.source <= pricePos.height, JSON.stringify(pricePos));
+    assert.ok(pricePos.input <= pricePos.height, JSON.stringify(pricePos));
+    assert.equal(pricePos.markupBelow, true);
+    assert.equal(pricePos.marginBelow, true);
     const price = await evaluate(mobile.client, `document.getElementById("result-body").textContent`);
     assert.match(price, /\$7\.11/);
     assert.match(price, /\$10\.67/);
     assert.match(price, /\$11\.85/);
+    await evaluate(mobile.client, `(() => {
+      window.__copied = "";
+      window.__clicks = 0;
+      if (!navigator.clipboard) navigator.clipboard = {};
+      navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); };
+      document.getElementById("copy-result").addEventListener("click", () => { window.__clicks += 1; });
+      const margin = document.getElementById("margin-percent");
+      margin.focus();
+      margin.setSelectionRange(0, margin.value.length);
+    })()`);
+    await mobile.client.send("Input.insertText", { text: "35" });
+    const copyBox = await evaluate(mobile.client, `(() => {
+      const margin = document.getElementById("margin-percent");
+      const button = document.getElementById("copy-result");
+      const top = button.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, Math.max(0, top - 24));
+      const rect = button.getBoundingClientRect();
+      return {
+        value: margin.value,
+        x: Math.round(rect.left + rect.width / 2),
+        y: Math.round(rect.top + rect.height / 2),
+        top: rect.top,
+      };
+    })()`);
+    assert.equal(copyBox.value, "35");
+    await mobile.client.send("Input.dispatchMouseEvent", {
+      type: "mousePressed", x: copyBox.x, y: copyBox.y, button: "left", clickCount: 1,
+    });
+    await mobile.client.send("Input.dispatchMouseEvent", {
+      type: "mouseReleased", x: copyBox.x, y: copyBox.y, button: "left", clickCount: 1,
+    });
+    await evaluate(mobile.client, "new Promise((resolve) => setTimeout(resolve, 80))");
+    const once = await evaluate(mobile.client, "window.__copied || ''");
+    const clicks = await evaluate(mobile.client, "window.__clicks || 0");
+    assert.equal(clicks, 1, `first copy click missed (clicks=${clicks}, box=${JSON.stringify(copyBox)})`);
+    assert.match(once, /35\/100/);
+    await fresh("/");
+    await evaluate(mobile.client, `(() => {
+      const labor = document.getElementById("labor-minutes");
+      labor.value = "42";
+      labor.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    await goto(mobile.client, `${origin}/3d-printing-price-calculator/`);
+    const sharedLabor = await evaluate(mobile.client, `document.getElementById("labor-minutes").value`);
+    assert.equal(sharedLabor, "42");
     assert.deepEqual(await floorCheck(page), []);
     assert.deepEqual(await navCheck(page), []);
 
@@ -560,6 +637,16 @@ test("items 1 to 7 hold in the browser on a fresh profile", { timeout: 180000 },
     })`);
     assert.equal(densityMetric.unit, "cm3");
     assert.match(densityMetric.body, /24\.8 g/);
+    await goto(mobile.client, `${origin}/`);
+    const sharedUnits = await evaluate(mobile.client, `({
+      pressed: document.getElementById("units-metric").getAttribute("aria-pressed"),
+      unit: document.getElementById("package-unit").value,
+    })`);
+    assert.equal(sharedUnits.pressed, "true");
+    assert.equal(sharedUnits.unit, "kg");
+    await goto(mobile.client, `${origin}/filament-density-chart/`);
+    const densityStill = await evaluate(mobile.client, `document.getElementById("units-metric").getAttribute("aria-pressed")`);
+    assert.equal(densityStill, "true");
 
     await fresh("/3d-printing-cost-calculator/");
     const examples = await evaluate(mobile.client, `(() => {

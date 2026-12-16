@@ -8,6 +8,7 @@ import {
   paintMode,
   putCostAmounts,
   readAmounts,
+  shownAmounts,
   switchCostUnits,
 } from "./cost-fields.js";
 import { clearStamp, ensureStamp, onUnitChanged } from "./fields.js";
@@ -82,6 +83,7 @@ function readInput() {
     priceMethod: $("method-margin").checked ? "margin" : "markup",
     pricePercent: $("price-percent").value,
     partName: $("part-name").value,
+    shown: shownAmounts(),
   };
 }
 
@@ -482,14 +484,15 @@ function boot() {
       showJobButtons({ sample: false, empty: true });
     }
   } else {
-    const data = { ...COST_SAMPLE, sys: "us" };
+    const data = { ...COST_SAMPLE, sys: saved && saved.sys === "metric" ? "metric" : "us" };
     let sample = true;
-    if (saved && saved.legacy) {
-      sample = false;
+    if (saved) {
+      if (saved.legacy) sample = false;
       if (saved.power) data.w = saved.power;
       if (saved.electricity) data.kwh = saved.electricity;
       if (saved.hourlyRate) data.rate = saved.hourlyRate;
       if (saved.spoolPrice) data.price = saved.spoolPrice;
+      if (saved.labor) data.labor = saved.labor;
     }
     applyData(data, { sample });
   }

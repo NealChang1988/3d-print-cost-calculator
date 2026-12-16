@@ -691,7 +691,14 @@ export function calculate(input) {
 
   const usedBase = usageBase + wasteBase;
   const materialRaw = (usedBase / packBase) * price.value;
-  const materialFormula = `(${trimNum(usedBase)} ${unitName} ÷ ${trimNum(packBase)} ${unitName}) × ${trimNum(price.value)} = ${moneyPlain(materialRaw)}`;
+  const shown = input.shown && typeof input.shown === "object" ? input.shown : null;
+  const usageLabel = shown && shown.usage ? shown.usage : `${trimNum(usageBase)} ${unitName}`;
+  const packLabel = shown && shown.pack ? shown.pack : `${trimNum(packBase)} ${unitName}`;
+  const wasteLabel = shown && shown.waste
+    ? shown.waste
+    : (wasteBase > 0 ? `${trimNum(wasteBase)} ${unitName}` : "0");
+  const usedLabel = shown && shown.used ? shown.used : `${trimNum(usedBase)} ${unitName}`;
+  const materialFormula = `(${usedLabel} ÷ ${packLabel}) × ${trimNum(price.value)} = ${moneyPlain(materialRaw)}`;
   const electricityRaw = (watts / 1000) * hours * kwh;
   const electricityFormula = `(${trimNum(watts)} ÷ 1000) × (${time.formula}) × ${trimNum(kwh)} = ${moneyPlain(electricityRaw)}`;
 
@@ -767,11 +774,11 @@ export function calculate(input) {
   if (perHourCents == null) {
     return { ok: false, errors: ["This number is too large to calculate. Enter a smaller one."] };
   }
-  const perUnitLabel = mode === "resin" ? "Material cost per ml" : "Material cost per gram";
+  const perUnitLabel = shown && shown.per
+    ? `Material cost per ${shown.per}`
+    : (mode === "resin" ? "Material cost per ml" : "Material cost per gram");
+  const perUnit = shown && shown.perFactor ? perBase * shown.perFactor : perBase;
 
-  const packLabel = `${trimNum(packBase)} ${unitName}`;
-  const usageLabel = `${trimNum(usageBase)} ${unitName}`;
-  const wasteLabel = wasteBase > 0 ? `${trimNum(wasteBase)} ${unitName}` : "0";
   const readAs = [
     `Print time ${time.display} (${time.formula} hours)`,
     `${names.usage} ${usageLabel}`,
@@ -800,7 +807,7 @@ export function calculate(input) {
     priceMethod: method,
     pricePercent,
     perUnitLabel,
-    perUnit: perBase,
+    perUnit,
     perHourCents,
     perHourFormula: perHourCents == null
       ? ""

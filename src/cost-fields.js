@@ -1,6 +1,6 @@
 import { materialLabels, howMaterial, slicerHint } from "./copy.js";
 import { clearStamp, ensureStamp, fillSelect, onUnitChanged, putAmount, readStamped, stamp, switchSystem } from "./fields.js";
-import { UNIT_SETS, baseUnit, formatQty, fromBase, toBase } from "./units.js";
+import { GRAMS_PER_LB, GRAMS_PER_OZ, ML_PER_FL_OZ, ML_PER_GAL, UNIT_LABELS, UNIT_SETS, baseUnit, formatQty, fromBase, toBase } from "./units.js";
 
 /** @param {string} id @returns {any} */
 const $ = (id) => document.getElementById(id);
@@ -98,6 +98,36 @@ export function switchCostUnits(system, mode) {
   onUnitChanged($("waste-amount"), prevUse, $("usage-unit").value, kind);
   const hint = $("unit-hint");
   if (hint) hint.textContent = unitHint(mode, system);
+}
+
+const US_PER = {
+  oz: ["oz", GRAMS_PER_OZ],
+  lb: ["lb", GRAMS_PER_LB],
+  floz: ["fl oz", ML_PER_FL_OZ],
+  gal: ["gal", ML_PER_GAL],
+};
+
+/** Visible US amounts for the result wording. Money still uses the exact base quantity. */
+export function shownAmounts() {
+  const useUnit = $("usage-unit").value;
+  const packUnit = $("package-unit").value;
+  if (!US_PER[useUnit] && !US_PER[packUnit]) return null;
+  const useLabel = UNIT_LABELS[useUnit] || useUnit;
+  const packLabel = UNIT_LABELS[packUnit] || packUnit;
+  const usage = $("usage-amount").value.trim();
+  const pack = $("package-amount").value.trim();
+  const waste = $("waste-amount").value.trim();
+  const usageText = usage ? `${usage} ${useLabel}` : "";
+  const wasteText = waste ? `${waste} ${useLabel}` : "";
+  const per = US_PER[useUnit];
+  return {
+    usage: usageText,
+    pack: pack ? `${pack} ${packLabel}` : "",
+    waste: wasteText,
+    used: usage && waste ? `${usageText} + ${wasteText}` : usageText,
+    per: per ? per[0] : useLabel,
+    perFactor: per ? per[1] : 1,
+  };
 }
 
 export function readAmounts() {
