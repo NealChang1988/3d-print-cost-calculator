@@ -9,7 +9,7 @@ import { fillSelect, onUnitChanged, putAmount, switchSystem } from "./fields.js"
 import { buildQuery, hasResultParams, parseResultParams } from "./params.js";
 import { DENSITY_SAMPLE } from "./sample.js";
 import { clearStore, readStore, writeStore } from "./store.js";
-import { UNIT_LABELS, UNIT_SETS, formatQty, fromGrams } from "./units.js";
+import { UNIT_LABELS, UNIT_SETS, formatQty, fromGrams, toCm3, toGrams } from "./units.js";
 import { copyText, resultUrl, setUnitPressed, showJobButtons, wireRecommend, withBusy } from "./ui.js";
 
 /** @param {string} id @returns {any} */
@@ -157,12 +157,17 @@ function showResult(result, detail) {
   const volShown = $("volume").value.trim();
   const wtShown = $("weight").value.trim();
   const product = detail.product ? detail.product : "Entered density";
+  const perVolume = toCm3(1, $("volume-unit").value);
+  const perWeight = toGrams(1, $("weight-unit").value);
+  const rate = perVolume > 0 && perWeight > 0
+    ? `${trimDisplay(result.density * perVolume / perWeight)} ${wtLabel}/${volLabel}`
+    : `${trimDisplay(result.density)} g/cm³`;
   latestView = system === "us" ? {
     us: true,
     lead: `${volShown} ${volLabel} of ${product} = ${wtShown} ${wtLabel}`,
     formula: direction === "toVolume"
-      ? `${wtShown} ${wtLabel} ÷ ${trimDisplay(result.density)} = ${volShown} ${volLabel} (${result.formula})`
-      : `${volShown} ${volLabel} × ${trimDisplay(result.density)} = ${wtShown} ${wtLabel} (${result.formula})`,
+      ? `${wtShown} ${wtLabel} ÷ ${rate} = ${volShown} ${volLabel} (${result.formula})`
+      : `${volShown} ${volLabel} × ${rate} = ${wtShown} ${wtLabel} (${result.formula})`,
     weight: `${wtShown} ${wtLabel} (${metricWeight})`,
     volume: `${volShown} ${volLabel} (${trimDisplay(result.volumeCm3)} cm³, ${Number(result.volumeMm3).toLocaleString("en-US")} mm³)`,
     density: densityLine,

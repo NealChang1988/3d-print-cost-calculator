@@ -207,7 +207,8 @@ test("US density results lead with ounces and cubic inches", { timeout: 120000 }
     assert.match(petg, /2\.4 in³ of Prusament PETG = 1\.762 oz/);
     assert.equal(firstAmounts(petg).volume, "in³");
     assert.equal(firstAmounts(petg).weight, "oz");
-    assert.match(petg, /2\.4 in³ × 1\.27 = 1\.762 oz/);
+    assert.match(petg, /2\.4 in³ × 0\.734107 oz\/in³ = 1\.762 oz/);
+    assert.match(petg, /39\.33 × 1\.27 = 49\.95 g/);
 
     await evaluate(client, `(() => {
       window.__copied = "";
@@ -218,6 +219,7 @@ test("US density results lead with ounces and cubic inches", { timeout: 120000 }
     await evaluate(client, "new Promise((resolve) => setTimeout(resolve, 80))");
     const summary = await evaluate(client, "window.__copied || ''");
     assert.match(summary, /2\.4 in³ of Prusament PETG = 1\.762 oz/);
+    assert.match(summary, /2\.4 in³ × 0\.734107 oz\/in³ = 1\.762 oz/);
     assert.match(summary, /Weight: 1\.762 oz/);
     assert.match(summary, /Volume: 2\.4 in³/);
     assert.ok(summary.indexOf("1.762 oz") < summary.indexOf("49.95 g"), summary);
@@ -240,6 +242,7 @@ test("US density results lead with ounces and cubic inches", { timeout: 120000 }
       return document.getElementById("result-body").innerText;
     })()`);
     assert.match(pla, /2\.791 in³/);
+    assert.match(pla, /2 oz ÷ 0\.716765 oz\/in³ = 2\.791 in³/);
     assert.match(pla, /2 oz/);
     assert.equal(firstAmounts(pla).volume, "in³");
     assert.equal(firstAmounts(pla).weight, "oz");
