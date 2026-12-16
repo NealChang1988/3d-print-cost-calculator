@@ -186,6 +186,18 @@ async function withDensityPage(run) {
   }
 }
 
+function formulaBalance(text) {
+  const primary = String(text).split("(")[0];
+  const match = primary.match(/([\d.]+)\s+\S+\s+([×÷])\s+([\d.]+)(?:\s+\S+)?\s+=\s+([\d.]+)/);
+  assert.ok(match, `no US formula in: ${text}`);
+  const left = match[2] === "×"
+    ? Number(match[1]) * Number(match[3])
+    : Number(match[1]) / Number(match[3]);
+  const right = Number(match[4]);
+  const diff = Math.abs(left - right);
+  assert.ok(diff <= 0.001, `${primary.trim()} evaluates to ${left}, shown ${right}, diff ${diff}`);
+}
+
 function firstAmounts(text) {
   const volume = text.search(/in³|cm³/);
   const weight = text.search(/\boz\b|\bg\b/);
@@ -269,6 +281,40 @@ test("US density results lead with ounces and cubic inches", { timeout: 120000 }
     assert.equal(metricBody.includes("oz"), false, metricBody);
     assert.match(metricBody, /56\.7 g/);
     assert.match(metricBody, /cm³/);
+  });
+});
+
+test("US formula left side matches the right side for oz and lb", { timeout: 120000 }, async () => {
+  await withDensityPage(async ({ client }) => {
+    const cases = [
+      { unit: "oz", direction: "volume", amount: "2.4" },
+      { unit: "lb", direction: "volume", amount: "2.4" },
+      { unit: "oz", direction: "weight", amount: "2" },
+      { unit: "lb", direction: "weight", amount: "0.5" },
+    ];
+    for (const item of cases) {
+      const card = await evaluate(client, `(() => {
+        const select = document.getElementById("weight-unit");
+        select.value = ${JSON.stringify(item.unit)};
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        const field = document.getElementById(${JSON.stringify(item.direction)});
+        field.value = ${JSON.stringify(item.amount)};
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        return document.querySelector("#result-body .formula").textContent;
+      })()`);
+      formulaBalance(card);
+      assert.match(card, new RegExp(item.unit === "oz" ? "\\boz\\b" : "\\blb\\b"));
+      await evaluate(client, `(() => {
+        window.__copied = "";
+        if (!navigator.clipboard) navigator.clipboard = {};
+        navigator.clipboard.writeText = (text) => { window.__copied = text; return Promise.resolve(); };
+        document.getElementById("copy-result").click();
+      })()`);
+      await evaluate(client, "new Promise((resolve) => setTimeout(resolve, 80))");
+      const summary = await evaluate(client, "window.__copied || ''");
+      const line = summary.split("\n").find((entry) => /[×÷]/.test(entry) && new RegExp(item.unit === "oz" ? "\\boz\\b" : "\\blb\\b").test(entry));
+      formulaBalance(line || summary);
+    }
   });
 });
 
