@@ -281,7 +281,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.match(a.body, /\$10\.67/);
     assert.match(a.body, /\$7\.11/);
     assert.match(a.body, /5 h 23 min/);
-    assert.match(a.body, /87\.4 g ÷ 1000 g/);
+    assert.match(a.body, /87\.4 g ÷ 1 kg/);
     assert.equal(a.hours, "5");
     assert.equal(a.minutes, "23");
     assert.equal(a.barDisplay, "flex");
@@ -359,7 +359,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
         title: document.title,
       };
     })()`);
-    assert.equal(synonymBox.title, "3D Printing Cost Calculator");
+    assert.equal(synonymBox.title, "3D Printing Cost Examples");
     assert.ok(synonymBox.h1.bottom <= synonymBox.height, JSON.stringify(synonymBox));
     assert.ok(synonymBox.price.top > synonymBox.h1.bottom, JSON.stringify(synonymBox));
     assert.ok(synonymBox.scrollWidth <= synonymBox.clientWidth + 1, JSON.stringify(synonymBox));
@@ -386,7 +386,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
         "part-name": "",
       },
     });
-    assert.equal(d.h1, "3D Printing Cost Calculator");
+    assert.equal(d.h1, "3D Printing Cost Examples");
     assert.equal(d.priceLabel, "Bottle price");
     assert.equal(d.usageLabel, "Print volume");
     assert.match(d.body, /\$2\.31/);
@@ -552,7 +552,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.equal(priceBox.h1Text, priceBox.title);
     assert.deepEqual(priceBox.links.map((link) => link.name), [
       "3D Print Cost Calculator",
-      "3D Printing Cost Calculator",
+      "3D Printing Cost Examples",
       "3D Printing Price Calculator",
       "Filament Density Chart",
     ]);
@@ -570,6 +570,8 @@ test("375px shows the title and first inputs, and the browser matches examples A
       document.getElementById("source-known").click();
       const cost = document.getElementById("known-cost");
       const field = () => cost.closest(".field").classList.contains("is-error");
+      const prefilled = cost.value;
+      cost.value = "";
       const before = field();
       cost.focus();
       cost.dispatchEvent(new FocusEvent("blur"));
@@ -583,9 +585,10 @@ test("375px shows the title and first inputs, and the browser matches examples A
       const afterClear = field();
       document.getElementById("clear-refill").click();
       return new Promise((resolve) => {
-        setTimeout(() => resolve({ before, afterBlur, afterZero, afterClear, afterReset: field(), value: cost.value }), 80);
+        setTimeout(() => resolve({ prefilled, before, afterBlur, afterZero, afterClear, afterReset: field(), value: cost.value }), 80);
       });
     })()`);
+    assert.equal(touchedCost.prefilled, "7.11");
     assert.equal(touchedCost.before, false);
     assert.equal(touchedCost.afterBlur, true);
     assert.equal(touchedCost.afterZero, true);

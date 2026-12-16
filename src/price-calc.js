@@ -276,9 +276,9 @@ export function pricePlainText(result, toolName) {
     lines.push(`Number of parts: ${result.quantity}`);
     lines.push(`Total cost: ${result.totals.cost}`);
     lines.push(`Total markup selling price: ${result.totals.markupPrice}`);
-    lines.push(`Total markup difference: ${result.totals.markupProfit}`);
+    lines.push(`Total markup price minus cost: ${result.totals.markupProfit}`);
     lines.push(`Total margin selling price: ${result.totals.marginPrice}`);
-    lines.push(`Total margin difference: ${result.totals.marginProfit}`);
+    lines.push(`Total margin price minus cost: ${result.totals.marginProfit}`);
   }
   lines.push("");
   lines.push(DISCLAIMER);

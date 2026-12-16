@@ -43,6 +43,13 @@
             <button type="button" id="units-us" aria-pressed="true">US</button>
             <button type="button" id="units-metric" aria-pressed="false">Metric</button>
           </div>
+          <script>
+            document.addEventListener("click", function (event) {
+              var el = event.target && event.target.closest ? event.target.closest("#units-us, #units-metric") : null;
+              if (!el) return;
+              window.__earlyUnit = el.id === "units-metric" ? "metric" : "us";
+            }, true);
+          </script>
           <div class="save-row">
             <p class="save-note" id="save-note">Your settings are saved on this device, so you do not have to type them again next time.</p>
             <button type="button" id="reset-defaults">Reset defaults</button>
@@ -104,9 +111,9 @@
         <p id="privacy">{{PRIVACY}}</p>
         <div id="result-body"></div>
         <div class="share-take">
-          <h2 id="take-title">Take this quote</h2>
+          <h2 id="take-title">Take this result</h2>
           <div class="actions">
-            <button type="button" id="copy-result" data-label="Copy quote summary" disabled>Copy quote summary</button>
+            <button type="button" id="copy-result" data-label="Copy result summary" disabled>Copy result summary</button>
             <button type="button" id="copy-link" data-label="Copy result link" disabled>Copy result link</button>
             <button type="button" id="print-page" data-label="Print" disabled>Print</button>
           </div>
@@ -116,7 +123,6 @@
     </section>
 
     <p class="note" id="density-disclaimer">{{DENSITY_DISCLAIMER}}</p>
-    <p class="hint">{{UNIT_NOTE}}</p>
 
     <section class="chart" aria-labelledby="chart-title">
       <h2 id="chart-title">Density table</h2>
@@ -177,7 +183,7 @@
       <h3>Are my numbers sent anywhere?</h3>
       <p>{{FAQ_NUMBERS}}</p>
       <h3>What do cm³, mm³, ml, g, kg, oz, lb, and kg/m³ mean?</h3>
-      <p>A cm³ (cubic centimeter) is a small volume, about a sugar cube. A ml (milliliter) is the same volume: 1 cm³ = 1 ml. A mm³ (cubic millimeter) is smaller: 1 cm³ = 1,000 mm³. A g (gram) is a weight. A kg (kilogram) is 1,000 g. An oz (ounce) is 28.349523125 g, and a lb (pound) is 453.59237 g. Density in g/cm³ is how many grams sit in one cubic centimeter. {{UNIT_NOTE}}</p>
+      <p>A cm³ (cubic centimeter) is a small volume, about a sugar cube. A ml (milliliter) is the same volume: 1 cm³ = 1 ml. A mm³ (cubic millimeter) is smaller: 1 cm³ = 1,000 mm³. A g (gram) is a weight. A kg (kilogram) is 1,000 g. An oz (ounce) is about 28 g, and a lb (pound) is about 454 g. Density in g/cm³ is how many grams sit in one cubic centimeter.</p>
       <h3>How does the converter work?</h3>
       <p>Weight in grams is volume in cm³ times density in g/cm³. Volume is weight in grams divided by that density. For example, 20 × 1.24 = 24.8 g. Only one side is the input at a time: the side you just edited updates the other. This converter does not use filament diameter or length.</p>
     </section>

@@ -248,8 +248,9 @@ function recalc() {
   }
   if (density.error) {
     clearOpposite();
-    markError("density");
-    showMessage(density.error, true);
+    const typed = $("source-custom").checked && ($("density-gcm3").value.trim() || $("density-kgm3").value.trim());
+    markError(typed ? "density" : "");
+    showMessage(density.error, Boolean(typed));
     return;
   }
   const volume = amountFor("volume", "volume-unit", "cm3");
@@ -462,7 +463,9 @@ function boot() {
   } else {
     applyData({ ...DENSITY_SAMPLE, sys: saved && saved.sys === "metric" ? "metric" : "us" }, { sample: true });
   }
-  saveNow();
+  const early = /** @type {any} */ (window).__earlyUnit;
+  if ((early === "metric" || early === "us") && early !== system) setSystem(early);
+  else saveNow();
 }
 
 $("calculator").addEventListener("input", onEdit);

@@ -5,6 +5,9 @@ export const WORKED = [
     id: "A",
     heading: "Example A. Material, electricity, and labor",
     priceLabel: "Suggested price: $10.67",
+    usSteps: [
+      "Filament. Spool price 22.99 for 2.205 lb (1 kg). Print weight 3.083 oz (87.4 g). Extra waste left blank.",
+    ],
     steps: [
       "Filament. Spool price 22.99 for 1 kg. Print weight 87.4 g. Extra waste left blank.",
       "Print time 5h 23m. Power 120 W. Electricity price 0.16 per kWh.",
@@ -80,6 +83,9 @@ export const WORKED = [
     id: "C",
     heading: "Example C. A short print with 100% markup",
     priceLabel: "Suggested price: $1.06",
+    usSteps: [
+      "Filament. Spool price 18.50 for 2.205 lb (1 kg). Print weight 0.868 oz (24.6 g). No labor and no machine wear.",
+    ],
     steps: [
       "Filament. Spool price 18.50 for 1 kg. Print weight 24.6 g. No labor and no machine wear.",
       "Print time 2h 10m. Power 150 W. Electricity price 0.22 per kWh. Failure rate 0. Markup 100%.",
@@ -117,6 +123,9 @@ export const WORKED = [
     id: "D",
     heading: "Example D. Resin",
     priceLabel: "Suggested price: $2.31",
+    usSteps: [
+      "Resin. Bottle price 39.00 for 33.814 fl oz (1 L). Print volume 1.302 fl oz (38.5 ml). No labor and no machine wear.",
+    ],
     steps: [
       "Resin. Bottle price 39.00 for 1 L. Print volume 38.5 ml. No labor and no machine wear.",
       "Print time 4h 05m. Power 60 W. Electricity price 0.16 per kWh. Failure rate 0. Markup 50%.",
@@ -154,6 +163,9 @@ export const WORKED = [
     id: "E",
     heading: "Example E. Extra waste",
     priceLabel: "Material: $2.29",
+    usSteps: [
+      "Same spool as example A: 22.99 for 2.205 lb (1 kg). Print weight 3.083 oz (87.4 g) plus 0.423 oz (12 g) of extra waste.",
+    ],
     steps: [
       "Same spool as example A: 22.99 for 1 kg. Print weight 87.4 g plus 12 g of extra waste.",
       "Material ((87.4 + 12) ÷ 1000) × 22.99 = $2.29.",

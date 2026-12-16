@@ -287,22 +287,17 @@ export function convertDensity(input) {
 
 export function densityPlainText(result, detail, view) {
   if (!result || !result.ok) return "Enter a density and a volume or a weight.";
-  const lines = [];
-  lines.push("Filament Density Chart (PLA, ABS, PETG, TPU, and more)");
+  const product = detail && detail.product ? detail.product : "Entered density";
+  const lines = [product];
   if (view && view.us) {
-    lines.push(view.lead);
     lines.push(`Density: ${view.density}`);
-    lines.push(view.formula);
-    lines.push(`Weight: ${view.weight}`);
     lines.push(`Volume: ${view.volume}`);
+    lines.push(`Weight: ${view.weight}`);
   } else {
-    if (detail && detail.product) lines.push(detail.product);
     lines.push(`Density: ${trim(result.density)} g/cm³ (${result.kgPerM3.toLocaleString("en-US")} kg/m³)`);
-    lines.push(result.formula);
-    lines.push(`Weight: ${trim(result.weightG)} g`);
     lines.push(`Volume: ${trim(result.volumeCm3)} cm³ (${result.volumeMm3.toLocaleString("en-US")} mm³)`);
+    lines.push(`Weight: ${trim(result.weightG)} g`);
   }
-  lines.push(UNIT_NOTE);
-  lines.push(DENSITY_DISCLAIMER);
+  lines.push("Typical value from the manufacturer datasheet. Your spool may differ.");
   return lines.join("\n");
 }

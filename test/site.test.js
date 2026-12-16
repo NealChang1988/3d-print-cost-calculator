@@ -287,9 +287,12 @@ test("result example is a Before / After table", async () => {
   const { home } = await built();
   const example = section(home, "example");
   assert.match(example, /<th>Before<\/th><th>After<\/th>/);
-  assert.match(example, /5h 23m/);
-  assert.match(example, /87,4 g/);
+  assert.match(example, /How pasted text is read/);
+  assert.match(example, /\$22\.99/);
   assert.match(example, /1,000/);
+  assert.match(example, /5 oz/);
+  assert.equal(example.includes("87,4"), false);
+  assert.equal(example.includes("NT$"), false);
 });
 
 test("selling price and density pages keep the fixed layout and the official words", async () => {
@@ -371,7 +374,9 @@ test("selling price and density pages keep the fixed layout and the official wor
   assert.match(density, /20 cm³ at 1\.24 g\/cm³/);
   assert.match(density, /24\.8 g/);
   assert.match(density, /10,000 mm³/);
-  assert.match(density, /id="copy-result"[^>]*>Copy quote summary</);
+  assert.match(density, /id="copy-result"[^>]*>Copy result summary</);
+  assert.match(density, />Take this result</);
+  assert.equal(density.includes("quote"), false);
   assert.equal(density.includes('id="price-bar"'), false);
   assert.equal((density.match(/<a href="https:\/\//g) || []).length, 17);
   assert.match(density, />1\.1</);

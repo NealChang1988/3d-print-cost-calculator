@@ -433,19 +433,37 @@ function applyData(data, { sample = false } = {}) {
   recalc();
 }
 
+let resinCustom = false;
+
 function onModeChange() {
   const next = modeOf();
   if (next === currentMode) return;
   rememberPrices();
   currentMode = next;
   paintMode(next, system);
-  const pkg = next === "resin" ? { pkg: "1000", pkgu: "ml", use: "", waste: "" } : { pkg: "1", pkgu: "kg", use: "", waste: "" };
-  putCostAmounts(pkg, system, next);
-  $("material-price").value = next === "resin" ? bottlePrice : spoolPrice;
-  clearStamp($("usage-amount"));
-  $("usage-amount").value = "";
-  clearStamp($("waste-amount"));
-  $("waste-amount").value = "";
+  if (next === "resin" && !resinCustom) {
+    bottlePrice = "39.00";
+    $("material-price").value = "39.00";
+    putCostAmounts({ pkg: "1", pkgu: "L", use: "38.5", useu: "ml", waste: "" }, system, "resin");
+  } else {
+    const pkg = next === "resin" ? { pkg: "1", pkgu: "L", use: "", waste: "" } : { pkg: "1", pkgu: "kg", use: "", waste: "" };
+    putCostAmounts(pkg, system, next);
+    $("material-price").value = next === "resin" ? bottlePrice : spoolPrice;
+    clearStamp($("usage-amount"));
+    $("usage-amount").value = "";
+    clearStamp($("waste-amount"));
+    $("waste-amount").value = "";
+  }
+}
+
+function fillKnownFromCalculation() {
+  if ($("known-cost").value.trim()) return;
+  $("source-calculate").checked = true;
+  const selling = readSelling();
+  $("source-known").checked = true;
+  const result = sellingPrices(selling);
+  const cents = result.ok ? /** @type {any} */ (result).costCents : 0;
+  if (cents) $("known-cost").value = (cents / 100).toFixed(2);
 }
 
 function setSystem(next) {
@@ -474,7 +492,11 @@ function onEdit(event) {
   } else if (target.id === "package-amount" || target.id === "usage-amount" || target.id === "waste-amount") {
     clearStamp(target);
   }
+  if (currentMode === "resin" && (target.id === "material-price" || target.id === "usage-amount" || target.id === "package-amount")) {
+    resinCustom = true;
+  }
   if (target.name === "mode") onModeChange();
+  if (target.id === "source-known") fillKnownFromCalculation();
   if (target.name === "source") applySource();
   if (target.id === "time-text") onTimeText();
   if (target.id === "time-hours" || target.id === "time-minutes") onTimeParts();
@@ -581,7 +603,9 @@ function boot() {
     }
     applyData(data, { sample: true });
   }
-  saveNow();
+  const early = /** @type {any} */ (window).__earlyUnit;
+  if ((early === "metric" || early === "us") && early !== system) setSystem(early);
+  else saveNow();
   quietScroll = false;
 }
 

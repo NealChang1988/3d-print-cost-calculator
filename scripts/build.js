@@ -104,7 +104,10 @@ function recommendHtml(title, canonical) {
 function workedSection(recommend) {
   const articles = WORKED.map((example) => `    <article class="worked-item" id="example-${example.id}">
       <h3>${esc(example.heading)}</h3>
-      ${example.steps.map((step) => `<p>${esc(step)}</p>`).join("\n      ")}
+      ${example.steps.map((step, index) => {
+        const us = example.usSteps && example.usSteps[index] ? example.usSteps[index] : step;
+        return `<p data-example-us="${esc(us)}" data-example-metric="${esc(step)}">${esc(us)}</p>`;
+      }).join("\n      ")}
       <p><strong>${esc(example.priceLabel)}</strong></p>
       <button type="button" class="load-example" data-example="${example.id}">Load example ${example.id}</button>
     </article>`).join("\n");
@@ -123,8 +126,7 @@ function workedSection(recommend) {
     <p>${esc(FAQ_NUMBERS)}</p>
   </section>
   ${recommend}
-  <p class="also"><a href="/">${esc(TOOL_HOME)}</a></p>
-  <p class="also">${esc(PRICE_ALSO)}: <a href="/3d-printing-price-calculator/">${esc(TOOL_PRICE)}</a></p>
+  <p class="also"><a href="/3d-printing-price-calculator/">${esc(PRICE_ALSO)}</a></p>
   <p class="also"><a href="/filament-density-chart/">${esc(TOOL_DENSITY)}</a></p>`;
 }
 
@@ -178,11 +180,15 @@ function chooseTail(html, kind, recommend) {
 }
 
 /**
- * @param {{ outDir?: string, siteUrl?: string, beaconToken?: string }} [options]
+ * @param {{ outDir?: string, siteUrl?: string, beaconToken?: string, production?: boolean }} [options]
  */
 export async function buildSite(options = {}) {
   const { outDir = path.join(root, "dist"), siteUrl, beaconToken } = options;
+  const production = options.production === true || process.argv.includes("--production") || process.env.NOINDEX === "false";
   const explicit = siteUrl || process.env.SITE_URL;
+  if (!explicit && production) {
+    throw new Error("SITE_URL is required for a production build (NOINDEX=false). Set SITE_URL=https://3dprintcosting.com before wrangler deploy.");
+  }
   if (!explicit) {
     console.warn("SITE_URL is not set. Using http://127.0.0.1:8787 for canonical, sitemap, and og:image URLs.");
   }
@@ -244,6 +250,7 @@ export async function buildSite(options = {}) {
       otherHref: "/3d-printing-cost-calculator/",
       otherName: TOOL_SYNONYM,
       image: `${origin}/og.png`,
+      homeJump: `<p class="also"><a href="/3d-printing-cost-calculator/">${esc(HOME_EXAMPLES_LINK)}</a></p>`,
     },
     {
       file: "3d-printing-cost-calculator/index.html",
@@ -256,11 +263,12 @@ export async function buildSite(options = {}) {
       otherHref: "/",
       otherName: TOOL_HOME,
       image: `${origin}/og-printing-cost.png`,
+      homeJump: "",
     },
   ];
   for (const page of pages) {
     const recommend = recommendHtml(page.title, page.canonical);
-    let html = fill(template.replaceAll("{{NAV}}", navHtml(page.self)).replaceAll("{{RECOMMEND}}", recommend), {
+    let html = fill(template.replaceAll("{{NAV}}", navHtml(page.self)).replaceAll("{{RECOMMEND}}", recommend).replaceAll("{{HOME_JUMP}}", page.homeJump || ""), {
       ...shared,
       TITLE: page.title,
       DESCRIPTION: page.description,
