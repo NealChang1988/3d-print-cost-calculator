@@ -1,9 +1,11 @@
+// @ts-nocheck
 /**
  * Pure cost math for the 3D print calculator.
  * Amounts are integer cents after each line is rounded to 2 decimals.
  */
 
 import { DISCLAIMER, MARGIN_NOTE, MARKUP_NOTE } from "./copy.js";
+import { UNIT_LABELS, toGrams, toMl } from "./units.js";
 
 export const CURRENCIES = {
   USD: "$",
@@ -104,44 +106,67 @@ export function parseLooseNumber(raw) {
   return { ok: true, value: n };
 }
 
-const UNIT_WORD = /(kg|ml|g|l)$/i;
+const UNIT_SUFFIXES = [
+  ["floz", "floz"],
+  ["in³", "in3"],
+  ["in3", "in3"],
+  ["cm³", "cm3"],
+  ["cm3", "cm3"],
+  ["mm³", "mm3"],
+  ["mm3", "mm3"],
+  ["kg", "kg"],
+  ["ml", "ml"],
+  ["lb", "lb"],
+  ["oz", "oz"],
+  ["gal", "gal"],
+  ["g", "g"],
+  ["l", "L"],
+];
 
 /**
  * Weight or volume. A typed unit wins over the dropdown.
- * kind is "weight" (g, kg) or "volume" (ml, L).
+ * kind is "weight" (g, kg, oz, lb) or "volume" (ml, L, fl oz, gal).
  */
 export function parseQuantity(raw, kind) {
   if (raw == null || String(raw).trim() === "") return { ok: false, reason: "empty" };
-  let body = String(raw).trim().replace(/\s+/g, "").replace(/^−/, "-").toLowerCase();
+  let body = String(raw).trim().replace(/\s+/g, "").replace(/^−/, "-");
   if (!body) return { ok: false, reason: "empty" };
+  const lower = body.toLowerCase();
   let unit = null;
-  const suffix = body.match(UNIT_WORD);
-  if (suffix) {
-    unit = suffix[1] === "l" ? "L" : suffix[1];
-    body = body.slice(0, -suffix[1].length);
+  for (const [suffix, normalized] of UNIT_SUFFIXES) {
+    if (lower.endsWith(suffix)) {
+      unit = normalized;
+      body = body.slice(0, -suffix.length);
+      break;
+    }
   }
-  const value = parseGrouped(body);
+  const value = parseGrouped(body.toLowerCase());
   if (value == null) return { ok: false, reason: "format" };
   if (unit) {
-    const weight = unit === "g" || unit === "kg";
+    const weight = unit === "g" || unit === "kg" || unit === "oz" || unit === "lb";
+    const volume = unit === "ml" || unit === "L" || unit === "floz" || unit === "gal";
+    const label = UNIT_LABELS[unit] || unit;
     if (kind === "weight" && !weight) {
-      return { ok: false, reason: "unit", error: `${unit} is a volume unit. This field uses g or kg.` };
+      return { ok: false, reason: "unit", error: `${label} is a volume unit. This field uses g, kg, oz, or lb.` };
     }
     if (kind === "volume" && weight) {
-      return { ok: false, reason: "unit", error: `${unit} is a weight unit. This field uses ml or L.` };
+      return { ok: false, reason: "unit", error: `${label} is a weight unit. This field uses ml, L, fl oz, or gal.` };
+    }
+    if (kind === "volume" && !volume) {
+      return { ok: false, reason: "unit", error: `${label} is not a volume unit. This field uses ml, L, fl oz, or gal.` };
     }
   }
   return { ok: true, value, unit };
 }
 
-export function quantityNote(raw, kind) {
+export function quantityNote(raw, kind, _dropdown) {
   const parsed = parseQuantity(raw, kind);
   if (!parsed.ok) {
     return parsed.reason === "unit" ? { error: parsed.error, note: "" } : { error: "", note: "" };
   }
   if (!parsed.unit) return { error: "", note: "" };
-  const amount = String(raw).trim().replace(/\s*(kg|ml|g|l)\s*$/i, "").trim();
-  return { error: "", note: `Read as ${amount} ${parsed.unit}` };
+  const amount = String(raw).trim().replace(/\s*(fl oz|floz|in³|in3|cm³|cm3|mm³|mm3|kg|ml|lb|oz|gal|g|l)\s*$/i, "").trim();
+  return { error: "", note: `Read as ${amount} ${UNIT_LABELS[parsed.unit] || parsed.unit}` };
 }
 
 const CURRENCY_MARKERS = [
@@ -274,6 +299,10 @@ function formatHM(hours) {
   };
 }
 
+/**
+ * @param {number} totalMinutes
+ * @returns {{ ok: true, hours: number, wholeHours: number, minutePart: number, display: string, formula: string } | { ok: false, reason: string }}
+ */
 function finishTime(totalMinutes) {
   if (!Number.isFinite(totalMinutes)) return { ok: false, reason: "format" };
   const hours = totalMinutes / 60;
@@ -287,6 +316,10 @@ function finishTime(totalMinutes) {
 /**
  * Read a print time as hours. Seconds round to the nearest minute.
  * Days add 24 hours each. reason: empty | format
+ */
+/**
+ * @param {string} raw
+ * @returns {{ ok: true, hours: number, wholeHours: number, minutePart: number, display: string, formula: string } | { ok: false, reason: string }}
  */
 export function parseTime(raw) {
   if (raw == null || String(raw).trim() === "") return { ok: false, reason: "empty" };
@@ -347,15 +380,28 @@ function baseUnit(mode) {
 }
 
 function packageUnitOk(mode, unit) {
-  return mode === "resin" ? unit === "ml" || unit === "L" : unit === "g" || unit === "kg";
+  if (mode === "resin") return unit === "ml" || unit === "L" || unit === "floz" || unit === "gal";
+  return unit === "g" || unit === "kg" || unit === "oz" || unit === "lb";
 }
 
 function toBase(amount, unit) {
-  if (unit === "kg" || unit === "L") return amount * 1000;
+  if (unit === "g" || unit === "kg" || unit === "oz" || unit === "lb") {
+    const grams = toGrams(amount, unit);
+    return grams == null ? amount : grams;
+  }
+  if (unit === "ml" || unit === "L" || unit === "floz" || unit === "gal") {
+    const ml = toMl(amount, unit);
+    return ml == null ? amount : ml;
+  }
   return amount;
 }
 
-function fieldNumber(raw, { label, required, allowBlankZero, min, max, money }) {
+/**
+ * @param {string} raw
+ * @param {{ label: string, required?: boolean, allowBlankZero?: boolean, min?: number, max?: number, money?: boolean }} spec
+ */
+function fieldNumber(raw, spec) {
+  const { label, required, allowBlankZero, min, max, money } = spec;
   const parsed = parseLooseNumber(raw);
   if (!parsed.ok) {
     if (parsed.reason === "empty") {
@@ -396,7 +442,7 @@ function readAmount(raw, { label, kind, dropdown, required }) {
   if (parsed.value < 0) return { error: `${label} cannot be negative.` };
   const unit = parsed.unit || dropdown;
   if (!packageUnitOk(kind === "volume" ? "resin" : "filament", unit)) {
-    return { error: `${label} needs a ${kind === "volume" ? "ml or L" : "g or kg"} unit.` };
+    return { error: `${label} needs a ${kind === "volume" ? "ml, L, fl oz, or gal" : "g, kg, oz, or lb"} unit.` };
   }
   return { blank: false, base: toBase(parsed.value, unit) };
 }
@@ -645,7 +691,14 @@ export function calculate(input) {
 
   const usedBase = usageBase + wasteBase;
   const materialRaw = (usedBase / packBase) * price.value;
-  const materialFormula = `(${trimNum(usedBase)} ${unitName} ÷ ${trimNum(packBase)} ${unitName}) × ${trimNum(price.value)} = ${moneyPlain(materialRaw)}`;
+  const shown = input.shown && typeof input.shown === "object" ? input.shown : null;
+  const usageLabel = shown && shown.usage ? shown.usage : `${trimNum(usageBase)} ${unitName}`;
+  const packLabel = shown && shown.pack ? shown.pack : `${trimNum(packBase)} ${unitName}`;
+  const wasteLabel = shown && shown.waste
+    ? shown.waste
+    : (wasteBase > 0 ? `${trimNum(wasteBase)} ${unitName}` : "0");
+  const usedLabel = shown && shown.used ? shown.used : `${trimNum(usedBase)} ${unitName}`;
+  const materialFormula = `(${usedLabel} ÷ ${packLabel}) × ${trimNum(price.value)} = ${moneyPlain(materialRaw)}`;
   const electricityRaw = (watts / 1000) * hours * kwh;
   const electricityFormula = `(${trimNum(watts)} ÷ 1000) × (${time.formula}) × ${trimNum(kwh)} = ${moneyPlain(electricityRaw)}`;
 
@@ -721,11 +774,11 @@ export function calculate(input) {
   if (perHourCents == null) {
     return { ok: false, errors: ["This number is too large to calculate. Enter a smaller one."] };
   }
-  const perUnitLabel = mode === "resin" ? "Material cost per ml" : "Material cost per gram";
+  const perUnitLabel = shown && shown.per
+    ? `Material cost per ${shown.per}`
+    : (mode === "resin" ? "Material cost per ml" : "Material cost per gram");
+  const perUnit = shown && shown.perFactor ? perBase * shown.perFactor : perBase;
 
-  const packLabel = `${trimNum(packBase)} ${unitName}`;
-  const usageLabel = `${trimNum(usageBase)} ${unitName}`;
-  const wasteLabel = wasteBase > 0 ? `${trimNum(wasteBase)} ${unitName}` : "0";
   const readAs = [
     `Print time ${time.display} (${time.formula} hours)`,
     `${names.usage} ${usageLabel}`,
@@ -754,7 +807,7 @@ export function calculate(input) {
     priceMethod: method,
     pricePercent,
     perUnitLabel,
-    perUnit: perBase,
+    perUnit,
     perHourCents,
     perHourFormula: perHourCents == null
       ? ""

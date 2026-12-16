@@ -40,13 +40,13 @@ export const PRICE_ALSO = "Turn a cost into a selling price";
 export const HOW_PRICE = [
   "Choose I already know the cost or Calculate the cost first, then fill in Cost or the cost fields.",
   "Enter Markup percent and Margin percent. Both selling prices are shown.",
-  "Press Copy result or Print when you want to keep the numbers.",
+  "Press Copy quote summary, Copy result link, or Print when you want to keep the numbers.",
 ];
 
 export const HOW_DENSITY = [
   "Pick a row in the table, or choose Enter my own density and type the number.",
   "Enter Volume to see Weight, or enter Weight to see Volume.",
-  "Press Copy result when you want to keep the numbers.",
+  "Press Copy quote summary or Copy result link when you want to keep the numbers.",
 ];
 
 export const PRICE_LIMITS =
@@ -73,7 +73,7 @@ export const HOW_TIME =
   "Paste Print time, or type Hours and Minutes, then enter Power (W) and Electricity price.";
 
 export const HOW_KEEP =
-  "Press Copy result or Print when you want to keep the numbers.";
+  "Press Copy quote summary, Copy result link, or Print when you want to keep the numbers.";
 
 export const SLICER_HINT =
   "A slicer is the program that turns a 3D file into printer instructions. Paste the weight and the time it shows.";

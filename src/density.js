@@ -4,14 +4,14 @@
  */
 
 import { parseLooseNumber, toCents } from "./calc.js";
+import { CM3_PER_IN3, GRAMS_PER_LB, GRAMS_PER_OZ, ML_PER_FL_OZ } from "./units.js";
+
+export { GRAMS_PER_LB, GRAMS_PER_OZ };
 
 export const DENSITY_DISCLAIMER =
   "Density differs by product, color, and additives. Figures below are typical values copied from the linked manufacturer datasheets. They are not a guarantee, and this is not a specification for safety-critical, food-contact, or medical parts. This site is not affiliated with these manufacturers. You can enter the number from your own datasheet.";
 
-export const GRAMS_PER_OZ = 28.349523125;
-export const GRAMS_PER_LB = 453.59237;
-
-export const UNIT_NOTE = "1 g/cm³ = 1 g/ml = 1,000 kg/m³. 1 cm³ = 1 ml = 1,000 mm³. 1 oz = 28.349523125 g. 1 lb = 453.59237 g.";
+export const UNIT_NOTE = "1 g/cm³ = 1 g/ml = 1,000 kg/m³. 1 cm³ = 1 ml = 1,000 mm³. 1 in³ = 16.387064 cm³. 1 fl oz = 29.5735295625 ml. 1 oz = 28.349523125 g. 1 lb = 453.59237 g.";
 
 export const DENSITY_ROWS = [
   {
@@ -224,8 +224,11 @@ function readAmount(raw, unit, kind) {
   if (!parsed.ok || parsed.value <= 0) return { ok: false };
   let base;
   if (kind === "volume") {
-    if (unit !== "cm3" && unit !== "mm3" && unit !== "ml") return { ok: false };
-    base = unit === "mm3" ? parsed.value / 1000 : parsed.value;
+    if (unit !== "cm3" && unit !== "mm3" && unit !== "ml" && unit !== "in3" && unit !== "floz") return { ok: false };
+    if (unit === "mm3") base = parsed.value / 1000;
+    else if (unit === "in3") base = parsed.value * CM3_PER_IN3;
+    else if (unit === "floz") base = parsed.value * ML_PER_FL_OZ;
+    else base = parsed.value;
     if (!(base >= 0.01 && base <= 500000)) return { ok: false };
   } else {
     if (unit !== "g" && unit !== "kg" && unit !== "oz" && unit !== "lb") return { ok: false };

@@ -1,81 +1,75 @@
 import { CURRENCIES, calculate, formatMoney, parseTime, plainText, quantityNote, retainCurrencyNote } from "./calc.js";
-import { EMPTY_RESULT, howMaterial, materialLabels, slicerHint } from "./copy.js";
+import { EMPTY_RESULT } from "./copy.js";
 import { WORKED } from "./examples.js";
+import {
+  costQuery,
+  kindOf,
+  modeOf,
+  paintMode,
+  putCostAmounts,
+  readAmounts,
+  shownAmounts,
+  switchCostUnits,
+} from "./cost-fields.js";
+import { clearStamp, ensureStamp, onUnitChanged } from "./fields.js";
+import { parseResultParams, hasResultParams, buildQuery } from "./params.js";
+import { COST_SAMPLE } from "./sample.js";
+import { clearStore, readStore, writeStore } from "./store.js";
+import { copyText, resultUrl, setUnitPressed, showJobButtons, wireRecommend, withBusy } from "./ui.js";
 
+/** @param {string} id @returns {any} */
 const $ = (id) => document.getElementById(id);
-const STORE = {
-  power: "3dprint.power",
-  electricity: "3dprint.electricity",
-  spoolPrice: "3dprint.spoolPrice",
-  bottlePrice: "3dprint.bottlePrice",
-  hourly: "3dprint.hourlyRate",
-};
 
 let currentMode = "filament";
+let system = "us";
 let latest = null;
 let syncing = false;
+let restoring = false;
+let showingSample = false;
+let jobEmpty = false;
 let currencySticky = null;
 let currencyLocked = false;
+let spoolPrice = "";
+let bottlePrice = "";
 
-function load(key) {
-  try {
-    return localStorage.getItem(key) || "";
-  } catch {
-    return "";
-  }
-}
-
-function save(key, value) {
-  try {
-    if (value) localStorage.setItem(key, value);
-    else localStorage.removeItem(key);
-  } catch {
-    /* private mode */
-  }
-}
-
-function setUnits(select, units, selected) {
-  const want = selected || select.value;
-  select.replaceChildren();
-  for (const unit of units) {
-    const option = document.createElement("option");
-    option.value = unit;
-    option.textContent = unit;
-    if (unit === want) option.selected = true;
-    select.append(option);
-  }
-  if (select.value !== want) select.value = units[0];
-}
-
-function applyMode(next) {
-  const labels = materialLabels(next);
-  $("label-price").textContent = labels.price;
-  $("label-pack").textContent = labels.pack;
-  $("label-usage").textContent = labels.usage;
-  const how = $("how-material");
-  if (how) how.textContent = howMaterial(next);
-  $("hint-slicer").textContent = slicerHint(next);
-  const units = next === "resin" ? ["ml", "L"] : ["g", "kg"];
-  setUnits($("package-unit"), units, next === "resin" ? "ml" : "kg");
-  setUnits($("usage-unit"), units, next === "resin" ? "ml" : "g");
-  $("package-unit").setAttribute("aria-label", `${labels.pack} unit`);
-  $("usage-unit").setAttribute("aria-label", `${labels.usage} unit`);
-  $("package-amount").value = next === "resin" ? "1000" : "1";
-  const saved = load(next === "resin" ? STORE.bottlePrice : STORE.spoolPrice);
-  $("material-price").value = saved;
+function blankCost() {
+  return {
+    mode: "filament",
+    cur: "USD",
+    price: "",
+    pkg: "1",
+    pkgu: "kg",
+    use: "",
+    useu: "g",
+    waste: "",
+    time: "",
+    w: "",
+    kwh: "",
+    labor: "",
+    rate: "",
+    wear: "0",
+    machine: "",
+    hours: "",
+    other: "",
+    fail: "0",
+    method: "markup",
+    pct: "50",
+    part: "",
+  };
 }
 
 function readInput() {
+  const amounts = readAmounts();
   return {
     mode: $("mode-resin").checked ? "resin" : "filament",
     currency: $("currency").value,
     materialPrice: $("material-price").value,
-    packageAmount: $("package-amount").value,
-    packageUnit: $("package-unit").value,
-    usageAmount: $("usage-amount").value,
-    usageUnit: $("usage-unit").value,
-    wasteAmount: $("waste-amount").value,
-    wasteUnit: $("usage-unit").value,
+    packageAmount: amounts.pack.amount,
+    packageUnit: amounts.pack.unit,
+    usageAmount: amounts.use.amount,
+    usageUnit: amounts.use.unit,
+    wasteAmount: amounts.waste.amount,
+    wasteUnit: amounts.waste.unit,
     timeText: $("time-text").value,
     power: $("power").value,
     electricity: $("electricity").value,
@@ -89,6 +83,7 @@ function readInput() {
     priceMethod: $("method-margin").checked ? "margin" : "markup",
     pricePercent: $("price-percent").value,
     partName: $("part-name").value,
+    shown: shownAmounts(),
   };
 }
 
@@ -117,6 +112,7 @@ function render(result) {
   body.replaceChildren();
   latest = result.ok ? result : null;
   if ($("copy-result").dataset.busy !== "1") $("copy-result").disabled = !result.ok;
+  if ($("copy-link").dataset.busy !== "1") $("copy-link").disabled = !result.ok;
   if ($("print-page").dataset.busy !== "1") $("print-page").disabled = !result.ok;
   if (!result.ok) {
     const intro = document.createElement("p");
@@ -263,24 +259,115 @@ function onTimeParts() {
   syncing = false;
 }
 
-function onModeChange() {
-  const next = $("mode-resin").checked ? "resin" : "filament";
-  if (next === currentMode) return;
-  save(currentMode === "resin" ? STORE.bottlePrice : STORE.spoolPrice, $("material-price").value.trim());
-  currentMode = next;
-  applyMode(next);
+function rememberPrices() {
+  const price = $("material-price").value.trim();
+  if (currentMode === "resin") bottlePrice = price;
+  else spoolPrice = price;
 }
 
-function savePrefs() {
-  save(STORE.power, $("power").value.trim());
-  save(STORE.electricity, $("electricity").value.trim());
-  save(STORE.hourly, $("hourly-rate").value.trim());
-  const priceKey = currentMode === "resin" ? STORE.bottlePrice : STORE.spoolPrice;
-  save(priceKey, $("material-price").value.trim());
+function saveNow() {
+  if (restoring) return;
+  rememberPrices();
+  const prev = readStore() || {};
+  const snap = costQuery(system, currentMode, {
+    method: $("method-margin").checked ? "margin" : "markup",
+    pct: $("price-percent").value.trim(),
+  });
+  writeStore({
+    ...prev,
+    sys: system,
+    cur: $("currency").value,
+    power: $("power").value.trim(),
+    electricity: $("electricity").value.trim(),
+    hourlyRate: $("hourly-rate").value.trim(),
+    spoolPrice,
+    bottlePrice,
+    labor: $("labor-minutes").value.trim(),
+    fail: $("failure-rate").value.trim(),
+    cost: { ...snap, sample: showingSample, empty: jobEmpty },
+  });
+}
+
+function applyData(data, { sample = false } = {}) {
+  restoring = true;
+  system = data.sys === "metric" ? "metric" : "us";
+  setUnitPressed(system);
+  const mode = data.mode === "resin" ? "resin" : "filament";
+  $("mode-filament").checked = mode !== "resin";
+  $("mode-resin").checked = mode === "resin";
+  currentMode = mode;
+  paintMode(mode, system);
+  if (data.cur && [...$("currency").options].some((option) => option.value === data.cur)) {
+    $("currency").value = data.cur;
+  }
+  $("material-price").value = data.price || "";
+  putCostAmounts(data, system, mode);
+  $("time-text").value = data.time || "";
+  onTimeText();
+  $("power").value = data.w || "";
+  $("electricity").value = data.kwh || "";
+  $("labor-minutes").value = data.labor || "";
+  $("hourly-rate").value = data.rate || "";
+  $("depreciation-on").checked = data.wear === "1";
+  $("wear-fields").hidden = data.wear !== "1";
+  $("machine-price").value = data.machine || "";
+  $("machine-hours").value = data.hours || "";
+  $("other-costs").value = data.other || "";
+  $("failure-rate").value = data.fail == null || data.fail === "" ? "0" : data.fail;
+  const margin = data.method === "margin";
+  $("method-markup").checked = !margin;
+  $("method-margin").checked = margin;
+  $("label-percent").textContent = margin ? "Margin percent" : "Markup percent";
+  $("price-percent").value = data.pct || "50";
+  $("part-name").value = data.part || "";
+  rememberPrices();
+  showingSample = sample;
+  jobEmpty = false;
+  showJobButtons({ sample, empty: false });
+  restoring = false;
+  recalc();
+}
+
+function onModeChange() {
+  const next = modeOf();
+  if (next === currentMode) return;
+  rememberPrices();
+  currentMode = next;
+  paintMode(next, system);
+  const pkg = next === "resin" ? { pkg: "1000", pkgu: "ml", use: "", waste: "" } : { pkg: "1", pkgu: "kg", use: "", waste: "" };
+  putCostAmounts(pkg, system, next);
+  $("material-price").value = next === "resin" ? bottlePrice : spoolPrice;
+  clearStamp($("usage-amount"));
+  $("usage-amount").value = "";
+  clearStamp($("waste-amount"));
+  $("waste-amount").value = "";
+}
+
+function setSystem(next) {
+  if (next === system) return;
+  system = next;
+  setUnitPressed(system);
+  switchCostUnits(system, currentMode);
+  paintMode(currentMode, system);
+  recalc();
+  saveNow();
 }
 
 function onEdit(event) {
+  if (restoring) return;
   const target = event.target;
+  if (target.id === "package-unit" || target.id === "usage-unit") {
+    const prev = target.dataset.prev || target.value;
+    const kind = kindOf(currentMode);
+    if (target.id === "usage-unit") {
+      ensureStamp($("waste-amount"), prev, kind);
+      onUnitChanged($("waste-amount"), prev, target.value, kind);
+    }
+    onUnitChanged(target.id === "package-unit" ? $("package-amount") : $("usage-amount"), prev, target.value, kind);
+    target.dataset.prev = target.value;
+  } else if (target.id === "package-amount" || target.id === "usage-amount" || target.id === "waste-amount") {
+    clearStamp(target);
+  }
   if (target.name === "mode") onModeChange();
   if (target.id === "time-text") onTimeText();
   if (target.id === "time-hours" || target.id === "time-minutes") onTimeParts();
@@ -288,7 +375,10 @@ function onEdit(event) {
   if (target.name === "method") {
     $("label-percent").textContent = $("method-margin").checked ? "Margin percent" : "Markup percent";
   }
-  savePrefs();
+  showingSample = false;
+  jobEmpty = false;
+  showJobButtons({ sample: false, empty: false });
+  saveNow();
   recalc(target.id === "currency");
 }
 
@@ -296,84 +386,136 @@ function loadExample(id) {
   const example = WORKED.find((item) => item.id === id);
   if (!example) return;
   const { mode, method, depreciation, values } = example.input;
-  $("mode-filament").checked = mode !== "resin";
-  $("mode-resin").checked = mode === "resin";
-  onModeChange();
-  $("method-markup").checked = method !== "margin";
-  $("method-margin").checked = method === "margin";
-  $("label-percent").textContent = method === "margin" ? "Margin percent" : "Markup percent";
-  $("depreciation-on").checked = depreciation;
-  $("wear-fields").hidden = !depreciation;
-  for (const [key, value] of Object.entries(values)) {
-    const el = $(key);
-    if (!el) continue;
-    el.value = value;
-  }
-  onTimeText();
-  recalc();
+  applyData({
+    sys: system,
+    mode,
+    method,
+    cur: values.currency || $("currency").value,
+    price: values["material-price"],
+    pkg: values["package-amount"],
+    pkgu: values["package-unit"],
+    use: values["usage-amount"],
+    useu: values["usage-unit"],
+    waste: values["waste-amount"],
+    time: values["time-text"],
+    w: values.power,
+    kwh: values.electricity,
+    labor: values["labor-minutes"],
+    rate: values["hourly-rate"],
+    wear: depreciation ? "1" : "0",
+    machine: values["machine-price"],
+    hours: values["machine-hours"],
+    other: values["other-costs"],
+    fail: values["failure-rate"],
+    pct: values["price-percent"],
+    part: values["part-name"] || "",
+  }, { sample: false });
+  saveNow();
   $("results").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function withBusy(button, busyLabel, fn) {
-  const label = button.dataset.label || button.textContent;
-  button.dataset.label = label;
-  button.dataset.busy = "1";
-  button.disabled = true;
-  button.textContent = busyLabel;
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  try {
-    await fn();
-  } finally {
-    button.dataset.busy = "0";
-    button.textContent = label;
-    button.disabled = button.id === "reset" ? false : !latest;
-  }
-}
-
-async function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  document.body.append(area);
-  area.select();
-  const ok = document.execCommand("copy");
-  area.remove();
-  if (!ok) throw new Error("copy failed");
+function quoteText() {
+  const link = resultUrl(buildQuery(costQuery(system, currentMode, {
+    method: $("method-margin").checked ? "margin" : "markup",
+    pct: $("price-percent").value.trim(),
+  })));
+  return `${plainText(latest, document.querySelector("h1").textContent.trim())}\n${link}`;
 }
 
 function clearJob() {
+  for (const id of ["usage-amount", "waste-amount"]) {
+    clearStamp($(id));
+    $(id).value = "";
+  }
+  $("time-text").value = "";
+  $("time-hours").value = "";
+  $("time-minutes").value = "";
+  $("other-costs").value = "";
+  $("part-name").value = "";
+  showingSample = false;
+  jobEmpty = true;
+  showJobButtons({ sample: false, empty: true });
+  recalc();
+  saveNow();
+}
+
+function loadSample() {
+  applyData({ ...COST_SAMPLE, sys: system, cur: $("currency").value || "USD" }, { sample: true });
+  saveNow();
+}
+
+function resetDefaults() {
+  clearStore();
+  spoolPrice = "";
+  bottlePrice = "";
   currencySticky = null;
   currencyLocked = false;
-  for (const key of Object.values(STORE)) save(key, "");
-  $("mode-filament").checked = true;
-  currentMode = "filament";
-  applyMode("filament");
-  for (const id of [
-    "material-price", "usage-amount", "waste-amount", "time-text", "time-hours", "time-minutes",
-    "power", "electricity", "labor-minutes", "hourly-rate", "machine-price", "machine-hours",
-    "other-costs", "part-name",
-  ]) $(id).value = "";
-  $("package-amount").value = "1";
-  $("failure-rate").value = "0";
-  $("price-percent").value = "50";
-  $("method-markup").checked = true;
-  $("label-percent").textContent = "Markup percent";
-  $("depreciation-on").checked = false;
-  $("wear-fields").hidden = true;
-  $("currency").value = "USD";
-  recalc();
+  applyData({ ...COST_SAMPLE, sys: "us" }, { sample: true });
+  saveNow();
+}
+
+function boot() {
+  wireRecommend(document.querySelector("h1").textContent.trim());
+  const saved = readStore();
+  if (saved) {
+    spoolPrice = saved.spoolPrice || "";
+    bottlePrice = saved.bottlePrice || "";
+  }
+  if (hasResultParams(location.search, "cost")) {
+    const parsed = parseResultParams(location.search, "cost");
+    applyData({ ...blankCost(), ...parsed, sys: parsed.sys || "us" }, { sample: false });
+  } else if (saved && saved.cost && !saved.legacy) {
+    const data = {
+      ...saved.cost,
+      sys: saved.sys === "metric" ? "metric" : "us",
+      cur: saved.cur || "USD",
+    };
+    if (saved.power) data.w = saved.power;
+    if (saved.electricity) data.kwh = saved.electricity;
+    if (saved.hourlyRate) data.rate = saved.hourlyRate;
+    if (saved.labor) data.labor = saved.labor;
+    if (saved.fail) data.fail = saved.fail;
+    if (data.mode === "resin") data.price = saved.bottlePrice || data.price || "";
+    else data.price = saved.spoolPrice || data.price || "";
+    applyData(data, { sample: Boolean(saved.cost.sample) && !saved.cost.empty });
+    if (saved.cost.empty) {
+      jobEmpty = true;
+      showingSample = false;
+      showJobButtons({ sample: false, empty: true });
+    }
+  } else {
+    const data = { ...COST_SAMPLE, sys: saved && saved.sys === "metric" ? "metric" : "us" };
+    let sample = true;
+    if (saved) {
+      if (saved.legacy) sample = false;
+      if (saved.power) data.w = saved.power;
+      if (saved.electricity) data.kwh = saved.electricity;
+      if (saved.hourlyRate) data.rate = saved.hourlyRate;
+      if (saved.spoolPrice) data.price = saved.spoolPrice;
+      if (saved.labor) data.labor = saved.labor;
+    }
+    applyData(data, { sample });
+  }
+  saveNow();
 }
 
 $("calculator").addEventListener("input", onEdit);
 $("calculator").addEventListener("change", onEdit);
+$("units-us").addEventListener("click", () => setSystem("us"));
+$("units-metric").addEventListener("click", () => setSystem("metric"));
+$("clear-refill").addEventListener("click", () => {
+  clearJob();
+  withBusy($("clear-refill"), "Clearing…", async () => {});
+});
+$("load-sample").addEventListener("click", () => loadSample());
+$("reset-defaults").addEventListener("click", () => {
+  resetDefaults();
+  withBusy($("reset-defaults"), "Resetting…", async () => {});
+});
 
 $("copy-result").addEventListener("click", () => {
   if (!latest) return;
-  const text = plainText(latest, document.querySelector("h1").textContent.trim());
+  const text = quoteText();
   withBusy($("copy-result"), "Copying…", async () => {
     try {
       await copyText(text);
@@ -382,8 +524,28 @@ $("copy-result").addEventListener("click", () => {
       note.className = "errors";
       note.textContent = "Copy did not work. Select the result and copy it yourself.";
       $("result-body").append(note);
+      throw new Error("copy");
     }
-  });
+  }, "Copied!").catch(() => {});
+});
+
+$("copy-link").addEventListener("click", () => {
+  if (!latest) return;
+  const link = resultUrl(buildQuery(costQuery(system, currentMode, {
+    method: $("method-margin").checked ? "margin" : "markup",
+    pct: $("price-percent").value.trim(),
+  })));
+  withBusy($("copy-link"), "Copying…", async () => {
+    try {
+      await copyText(link);
+    } catch {
+      const note = document.createElement("p");
+      note.className = "errors";
+      note.textContent = "Copy did not work. Select the address and copy it yourself.";
+      $("result-body").append(note);
+      throw new Error("copy");
+    }
+  }, "Copied!").catch(() => {});
 });
 
 $("print-page").addEventListener("click", () => {
@@ -394,17 +556,10 @@ $("print-page").addEventListener("click", () => {
   });
 });
 
-$("reset").addEventListener("click", () => {
-  withBusy($("reset"), "Resetting…", async () => {
-    clearJob();
-  });
-});
-
 for (const button of document.querySelectorAll(".load-example")) {
   button.addEventListener("click", () => {
-    withBusy(button, "Loading…", async () => {
-      loadExample(button.dataset.example);
-    });
+    loadExample(/** @type {HTMLElement} */ (button).dataset.example);
+    withBusy(button, "Loading…", async () => {});
   });
 }
 
@@ -413,7 +568,8 @@ $("price-bar").addEventListener("click", () => {
 });
 
 document.addEventListener("focusin", (event) => {
-  if (event.target.matches("input, select, textarea")) document.body.classList.add("is-typing");
+  const target = /** @type {HTMLElement | null} */ (event.target);
+  if (target && target.matches("input, select, textarea")) document.body.classList.add("is-typing");
 });
 document.addEventListener("focusout", () => {
   document.body.classList.remove("is-typing");
@@ -426,25 +582,4 @@ if ("IntersectionObserver" in window) {
   observer.observe($("results"));
 }
 
-const restoredPower = load(STORE.power);
-const restoredElectricity = load(STORE.electricity);
-const restoredHourly = load(STORE.hourly);
-const restoredSpool = load(STORE.spoolPrice);
-if (restoredPower) $("power").value = restoredPower;
-if (restoredElectricity) $("electricity").value = restoredElectricity;
-if (restoredHourly) $("hourly-rate").value = restoredHourly;
-if (restoredSpool) $("material-price").value = restoredSpool;
-
-// Values typed before this script loaded, or restored on back/forward, never fired input.
-function syncRestoredFields() {
-  if ($("mode-resin").checked) onModeChange();
-  const timeText = $("time-text").value.trim();
-  const hours = $("time-hours").value.trim();
-  const minutes = $("time-minutes").value.trim();
-  if (timeText) onTimeText();
-  else if (hours || minutes) onTimeParts();
-  $("wear-fields").hidden = !$("depreciation-on").checked;
-  $("label-percent").textContent = $("method-margin").checked ? "Margin percent" : "Markup percent";
-}
-syncRestoredFields();
-recalc();
+boot();

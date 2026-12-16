@@ -12,14 +12,21 @@
   <meta property="og:image" content="{{OG_IMAGE}}">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{TITLE}}">
+  <meta name="twitter:description" content="{{DESCRIPTION}}">
+  <meta name="twitter:image" content="{{OG_IMAGE}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d5c56">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header>
-    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tool-nav">Tools</button>
-    <nav id="tool-nav" aria-label="Tool">
+    <nav id="tool-nav" aria-label="Tools">
       {{NAV}}
     </nav>
   </header>
@@ -30,6 +37,22 @@
 
     <section class="calculator" id="calculator" aria-label="Density converter">
       <div class="inputs">
+        <div class="work-head">
+          <div class="unit-switch" role="group" aria-label="Units">
+            <span class="label">Units</span>
+            <button type="button" id="units-us" aria-pressed="true">US</button>
+            <button type="button" id="units-metric" aria-pressed="false">Metric</button>
+          </div>
+          <div class="save-row">
+            <p class="save-note" id="save-note">Your settings are saved on this device, so you do not have to type them again next time.</p>
+            <button type="button" id="reset-defaults">Reset defaults</button>
+          </div>
+          <div class="sample-row">
+            <p class="sample-note" id="sample-note">Sample numbers are filled in. Change them to yours.</p>
+            <button type="button" id="clear-refill">Clear and refill</button>
+            <button type="button" id="load-sample" hidden>Load sample</button>
+          </div>
+        </div>
         <div class="field">
           <span class="label" id="density-source-label">Density source</span>
           <div class="choices" role="radiogroup" aria-labelledby="density-source-label">
@@ -55,11 +78,10 @@
         <div class="field">
           <label for="volume">Volume</label>
           <div class="row">
-            <input id="volume" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 20">
+            <input id="volume" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1.221">
             <select id="volume-unit" aria-label="Volume unit">
-              <option value="cm3" selected>cm³</option>
-              <option value="ml">ml</option>
-              <option value="mm3">mm³</option>
+              <option value="in3" selected>in³</option>
+              <option value="floz">fl oz</option>
             </select>
           </div>
         </div>
@@ -67,26 +89,28 @@
         <div class="field">
           <label for="weight">Weight</label>
           <div class="row">
-            <input id="weight" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 24.8">
+            <input id="weight" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.875">
             <select id="weight-unit" aria-label="Weight unit">
-              <option value="g" selected>g</option>
-              <option value="kg">kg</option>
-              <option value="oz">oz</option>
+              <option value="oz" selected>oz</option>
               <option value="lb">lb</option>
             </select>
           </div>
         </div>
-        <p class="hint">{{DENSITY_LIMITS}}</p>
+        <p class="hint" id="density-limits">{{DENSITY_LIMITS}}</p>
         <p class="hint">{{UNIT_NOTE}}</p>
-        <button type="button" id="reset">Reset</button>
       </div>
 
       <div class="results" id="results" aria-live="polite">
         <p id="privacy">{{PRIVACY}}</p>
         <div id="result-body"></div>
-        <div class="actions">
-          <button type="button" id="copy-result" disabled>Copy result</button>
-          <button type="button" id="print-page" disabled>Print</button>
+        <div class="share-take">
+          <h2 id="take-title">Take this quote</h2>
+          <div class="actions">
+            <button type="button" id="copy-result" data-label="Copy quote summary" disabled>Copy quote summary</button>
+            <button type="button" id="copy-link" data-label="Copy result link" disabled>Copy result link</button>
+            <button type="button" id="print-page" data-label="Print" disabled>Print</button>
+          </div>
+          <p id="copy-status" class="hint" aria-live="polite"></p>
         </div>
       </div>
     </section>
@@ -158,22 +182,19 @@
       <p>Weight in grams is volume in cm³ times density in g/cm³. Volume is weight in grams divided by that density. For example, 20 × 1.24 = 24.8 g. Only one side is the input at a time: the side you just edited updates the other. This converter does not use filament diameter or length.</p>
     </section>
 
+    {{RECOMMEND}}
     <p class="also">Use the weight as Print weight on <a href="/">{{TOOL_HOME}}</a>.</p>
     <p class="also"><a href="/3d-printing-price-calculator/">{{TOOL_PRICE}}</a></p>
-    <p class="feedback"><a href="mailto:{{EMAIL}}">Send feedback</a></p>
   </main>
-  <script>
-    (() => {
-      const button = document.querySelector(".nav-toggle");
-      const header = document.querySelector("header");
-      if (!button || !header) return;
-      button.addEventListener("click", () => {
-        const open = button.getAttribute("aria-expanded") !== "true";
-        button.setAttribute("aria-expanded", open ? "true" : "false");
-        header.classList.toggle("nav-open", open);
-      });
-    })();
-  </script>
+  <footer>
+    <nav class="footer-nav" aria-label="Site">
+      <a href="/privacy/">Privacy</a>
+      <a href="/about/">About</a>
+      <a href="mailto:{{EMAIL}}">Send feedback</a>
+    </nav>
+    <p>{{PRIVACY}}</p>
+    <p>On a phone, you can add this site to your home screen from the browser menu.</p>
+  </footer>
   <script type="module" src="/density-app.js"></script>
   <!--BEACON-->
 </body>

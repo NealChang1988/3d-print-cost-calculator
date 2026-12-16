@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Selling price from a known cost, or from calc.js calculate().
  * Both markup and margin are always computed. calc.js is not copied.

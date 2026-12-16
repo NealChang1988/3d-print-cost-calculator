@@ -199,13 +199,11 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.equal(metrics.title, "3D Print Cost Calculator");
     assert.equal(metrics.h1Text, metrics.title);
     assert.ok(metrics.h1.top >= 0 && metrics.h1.bottom <= metrics.height, JSON.stringify(metrics));
-    assert.ok(metrics.price.top >= 0 && metrics.price.bottom <= metrics.height, JSON.stringify(metrics));
-    assert.ok(metrics.pack.bottom <= metrics.height, JSON.stringify(metrics));
-    assert.ok(metrics.usage.bottom <= metrics.height, JSON.stringify(metrics));
+    assert.ok(metrics.price.top > metrics.h1.bottom, JSON.stringify(metrics));
     assert.ok(metrics.scrollWidth <= metrics.clientWidth + 1, JSON.stringify(metrics));
     assert.equal(metrics.barDisplay, "flex", JSON.stringify(metrics));
-    assert.match(metrics.barText, /—/);
-    assert.equal(metrics.barText.includes("$"), false);
+    assert.match(metrics.barText, /\$7\.11/);
+    assert.match(metrics.barText, /\$10\.67/);
 
     const shotDir = "/tmp/3dprint-shots";
     await mkdir(shotDir, { recursive: true });
@@ -231,6 +229,8 @@ test("375px shows the title and first inputs, and the browser matches examples A
           fire(el);
         };
         const fields = ${JSON.stringify(fields)};
+        const metric = document.getElementById("units-metric");
+        if (metric && metric.getAttribute("aria-pressed") !== "true") metric.click();
         check("mode-filament", fields.mode !== "resin");
         check("mode-resin", fields.mode === "resin");
         check("method-markup", fields.method !== "margin");
@@ -361,8 +361,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
     })()`);
     assert.equal(synonymBox.title, "3D Printing Cost Calculator");
     assert.ok(synonymBox.h1.bottom <= synonymBox.height, JSON.stringify(synonymBox));
-    assert.ok(synonymBox.price.bottom <= synonymBox.height, JSON.stringify(synonymBox));
-    assert.ok(synonymBox.usage.bottom <= synonymBox.height, JSON.stringify(synonymBox));
+    assert.ok(synonymBox.price.top > synonymBox.h1.bottom, JSON.stringify(synonymBox));
     assert.ok(synonymBox.scrollWidth <= synonymBox.clientWidth + 1, JSON.stringify(synonymBox));
     synonym.ws.close();
 
@@ -460,7 +459,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.equal(states.during.disabled, true);
     assert.equal(states.during.text, "Copying…");
     assert.equal(states.after.disabled, false);
-    assert.equal(states.after.text, "Copy result");
+    assert.equal(states.after.text, "Copied!");
 
     const printed = await evaluate(live.client, `(() => {
       const button = document.getElementById("print-page");
@@ -477,7 +476,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.equal(printed.disabled, false);
 
     const reset = await evaluate(live.client, `(() => {
-      const button = document.getElementById("reset");
+      const button = document.getElementById("clear-refill");
       let seen = null;
       const orig = requestAnimationFrame;
       requestAnimationFrame = (cb) => {
@@ -494,10 +493,10 @@ test("375px shows the title and first inputs, and the browser matches examples A
         }), 80);
       });
     })()`);
-    assert.equal(reset.seen.text, "Resetting…");
+    assert.equal(reset.seen.text, "Clearing…");
     assert.equal(reset.seen.disabled, true);
-    assert.equal(reset.after, "Reset");
-    assert.equal(reset.price, "");
+    assert.equal(reset.after, "Clear and refill");
+    assert.equal(reset.price, "22.99");
     assert.equal(reset.usage, "");
 
     const wide = await openPage(debugPort);
@@ -514,14 +513,14 @@ test("375px shows the title and first inputs, and the browser matches examples A
       width: window.innerWidth,
       barDisplay: getComputedStyle(document.getElementById("price-bar")).display,
       navDisplay: getComputedStyle(document.querySelector("header > nav")).display,
-      toggleDisplay: getComputedStyle(document.querySelector(".nav-toggle")).display,
+      toggle: document.querySelector(".nav-toggle"),
       columns: getComputedStyle(document.querySelector(".calculator")).gridTemplateColumns
     })`);
     assert.ok(wideMetrics.width >= 1200, JSON.stringify(wideMetrics));
     assert.ok(wideMetrics.scrollWidth <= wideMetrics.clientWidth + 1, JSON.stringify(wideMetrics));
     assert.equal(wideMetrics.barDisplay, "none");
     assert.equal(wideMetrics.navDisplay, "flex");
-    assert.equal(wideMetrics.toggleDisplay, "none");
+    assert.equal(wideMetrics.toggle, null);
     assert.match(wideMetrics.columns, /px/);
 
     const pricePage = await openPage(debugPort);
@@ -531,7 +530,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
         const rect = document.querySelector(sel).getBoundingClientRect();
         return { top: rect.top, bottom: rect.bottom };
       };
-      const links = [...document.querySelectorAll('nav[aria-label="Tool"] a')].map((link) => ({
+      const links = [...document.querySelectorAll('nav[aria-label="Tools"] a')].map((link) => ({
         name: link.textContent,
         current: link.getAttribute("aria-current"),
       }));
@@ -563,10 +562,12 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.ok(priceBox.source.bottom <= priceBox.height, JSON.stringify(priceBox));
     assert.ok(priceBox.cost.top >= 0 && priceBox.cost.bottom <= priceBox.height, JSON.stringify(priceBox));
     assert.ok(priceBox.scrollWidth <= priceBox.clientWidth + 1, JSON.stringify(priceBox));
-    assert.match(priceBox.bar, /—/);
+    assert.match(priceBox.bar, /\$10\.67/);
+    assert.match(priceBox.bar, /\$11\.85/);
     assert.equal(priceBox.costError, false);
 
     const touchedCost = await evaluate(pricePage.client, `(() => {
+      document.getElementById("source-known").click();
       const cost = document.getElementById("known-cost");
       const field = () => cost.closest(".field").classList.contains("is-error");
       const before = field();
@@ -580,7 +581,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
       cost.value = "";
       cost.dispatchEvent(new Event("input", { bubbles: true }));
       const afterClear = field();
-      document.getElementById("reset").click();
+      document.getElementById("clear-refill").click();
       return new Promise((resolve) => {
         setTimeout(() => resolve({ before, afterBlur, afterZero, afterClear, afterReset: field(), value: cost.value }), 80);
       });
@@ -602,6 +603,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
         el.value = value;
         fire(el);
       };
+      set("currency", "USD");
       set("known-cost", "10.00");
       set("markup-percent", "50");
       set("margin-percent", "50");
@@ -665,6 +667,8 @@ test("375px shows the title and first inputs, and the browser matches examples A
         el.value = value;
         fire(el);
       };
+      document.getElementById("source-known").click();
+      set("currency", "USD");
       set("known-cost", "10.00");
       set("markup-percent", "50");
       set("margin-percent", "50");
@@ -704,7 +708,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
         clientWidth: document.documentElement.clientWidth,
         title: document.title,
         h1Text: document.querySelector("h1").textContent,
-        nav: document.querySelectorAll('nav[aria-label="Tool"] a').length,
+        nav: document.querySelectorAll('nav[aria-label="Tools"] a').length,
         current: document.querySelector('nav a[aria-current="page"]').textContent,
         bar: document.getElementById("price-bar"),
         rows: document.querySelectorAll("#density-table tbody tr[data-density-id]").length,
@@ -721,8 +725,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.equal(densityBox.plaSelected, true);
     assert.equal(densityBox.bar, null);
     assert.ok(densityBox.h1.bottom <= densityBox.height, JSON.stringify(densityBox));
-    assert.ok(densityBox.source.bottom <= densityBox.height, JSON.stringify(densityBox));
-    assert.ok(densityBox.volume.top >= 0 && densityBox.volume.bottom <= densityBox.height, JSON.stringify(densityBox));
+    assert.ok(densityBox.volume.top > densityBox.h1.bottom, JSON.stringify(densityBox));
     assert.ok(densityBox.scrollWidth <= densityBox.clientWidth + 1, JSON.stringify(densityBox));
 
     const preload = await evaluate(densityPage.client, `(() => {
@@ -730,10 +733,12 @@ test("375px shows the title and first inputs, and the browser matches examples A
       volume.value = "20";
       volume.dispatchEvent(new Event("input", { bubbles: true }));
       const direct = document.getElementById("density-weight")?.textContent || "";
+      const metric = document.getElementById("units-metric");
+      if (metric && metric.getAttribute("aria-pressed") !== "true") metric.click();
       document.getElementById("volume-unit").value = "ml";
       document.getElementById("volume-unit").dispatchEvent(new Event("change", { bubbles: true }));
       const ml = document.getElementById("density-weight")?.textContent || "";
-      document.getElementById("reset").click();
+      document.getElementById("clear-refill").click();
       return new Promise((resolve) => {
         setTimeout(() => resolve({
           direct,

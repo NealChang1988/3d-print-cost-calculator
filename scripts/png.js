@@ -16,6 +16,9 @@ const FONT = {
   C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
   D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
   E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+  G: ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
   I: ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
   L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
   M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
@@ -107,16 +110,32 @@ const INK = [28, 25, 21];
 const TEAL = [13, 92, 86];
 const CARD = [255, 250, 242];
 
-export function ogPng() {
+export function ogCard(line1, line2) {
   return encodePng(1200, 630, CREAM, (set) => {
     rect(set, 64, 64, 1072, 502, CARD);
     rect(set, 64, 64, 18, 502, TEAL);
-    rect(set, 120, 150, 92, 18, TEAL);
-    rect(set, 136, 182, 76, 18, INK);
-    rect(set, 120, 214, 92, 18, TEAL);
-    text(set, "3D PRINT COST", 260, 170, 8, INK);
-    text(set, "CALCULATOR", 260, 250, 8, TEAL);
-    text(set, "ESTIMATE ONLY", 260, 360, 4, INK);
+    rect(set, 120, 120, 92, 18, TEAL);
+    rect(set, 136, 152, 76, 18, INK);
+    rect(set, 120, 184, 92, 18, TEAL);
+    text(set, "3D PRINT COST", 260, 120, 5, INK);
+    text(set, line1, 260, 230, 6, TEAL);
+    if (line2) text(set, line2, 260, 310, 6, TEAL);
+  });
+}
+
+export function ogPng() {
+  return ogCard("CALCULATOR", "");
+}
+
+export function iconPng(size, maskable = false) {
+  return encodePng(size, size, CREAM, (set) => {
+    const inset = Math.round(size * (maskable ? 0.28 : 0.2));
+    const bar = Math.max(2, Math.round(size * 0.1));
+    const gap = Math.round(size * 0.06);
+    const width = size - inset * 2;
+    rect(set, inset, inset, width, bar, TEAL);
+    rect(set, inset + Math.round(width * 0.14), inset + bar + gap, Math.round(width * 0.72), bar, INK);
+    rect(set, inset, inset + (bar + gap) * 2, width, bar, TEAL);
   });
 }
 
