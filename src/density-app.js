@@ -21,6 +21,7 @@ let direction = null;
 let densitySide = "g";
 let latest = null;
 let latestDetail = null;
+let latestView = null;
 let system = "us";
 let showingSample = false;
 let jobEmpty = false;
@@ -121,6 +122,7 @@ function showMessage(message, alert) {
   body.append(node);
   latest = null;
   latestDetail = null;
+  latestView = null;
   if ($("copy-result").dataset.busy !== "1") $("copy-result").disabled = true;
   if ($("copy-link").dataset.busy !== "1") $("copy-link").disabled = true;
   if ($("print-page").dataset.busy !== "1") $("print-page").disabled = true;
@@ -147,27 +149,42 @@ function showResult(result, detail) {
   syncing = false;
   const body = $("result-body");
   body.replaceChildren();
+  const metricWeight = `${trimDisplay(result.weightG)} g`;
+  const metricVolume = `${trimDisplay(result.volumeCm3)} cm³ (${Number(result.volumeMm3).toLocaleString("en-US")} mm³)`;
+  const densityLine = `${detail.display} g/cm³ = ${Number(result.kgPerM3).toLocaleString("en-US")} kg/m³`;
+  const volLabel = UNIT_LABELS[$("volume-unit").value] || $("volume-unit").value;
+  const wtLabel = UNIT_LABELS[$("weight-unit").value] || $("weight-unit").value;
+  const volShown = $("volume").value.trim();
+  const wtShown = $("weight").value.trim();
+  const product = detail.product ? detail.product : "Entered density";
+  latestView = system === "us" ? {
+    us: true,
+    lead: `${volShown} ${volLabel} of ${product} = ${wtShown} ${wtLabel}`,
+    formula: direction === "toVolume"
+      ? `${wtShown} ${wtLabel} ÷ ${trimDisplay(result.density)} = ${volShown} ${volLabel} (${result.formula})`
+      : `${volShown} ${volLabel} × ${trimDisplay(result.density)} = ${wtShown} ${wtLabel} (${result.formula})`,
+    weight: `${wtShown} ${wtLabel} (${metricWeight})`,
+    volume: `${volShown} ${volLabel} (${trimDisplay(result.volumeCm3)} cm³, ${Number(result.volumeMm3).toLocaleString("en-US")} mm³)`,
+    density: densityLine,
+  } : null;
   const title = document.createElement("p");
   title.className = "part";
-  title.textContent = detail.product ? detail.product : "Entered density";
+  title.textContent = latestView ? latestView.lead : product;
   const formula = document.createElement("p");
   formula.className = "formula";
-  formula.textContent = result.formula;
+  formula.textContent = latestView ? latestView.formula : result.formula;
   const weight = document.createElement("p");
   weight.className = "line price";
   const weightStrong = document.createElement("strong");
   weightStrong.id = "density-weight";
-  const weightUnit = $("weight-unit").value;
-  weightStrong.textContent = weightUnit === "g"
-    ? `${trimDisplay(result.weightG)} g`
-    : `${trimDisplay(result.weightG)} g = ${formatWeight(result)} ${UNIT_LABELS[weightUnit] || weightUnit}`;
+  weightStrong.textContent = latestView ? latestView.weight : metricWeight;
   weight.append(weightStrong);
   const volume = document.createElement("p");
   volume.id = "density-volume";
-  volume.textContent = `${trimDisplay(result.volumeCm3)} cm³ (${Number(result.volumeMm3).toLocaleString("en-US")} mm³)`;
+  volume.textContent = latestView ? latestView.volume : metricVolume;
   const density = document.createElement("p");
   density.id = "density-kg";
-  density.textContent = `${detail.display} g/cm³ = ${Number(result.kgPerM3).toLocaleString("en-US")} kg/m³`;
+  density.textContent = densityLine;
   body.append(title, weight, formula, volume, density);
   if ($("copy-result").dataset.busy !== "1") $("copy-result").disabled = false;
   if ($("copy-link").dataset.busy !== "1") $("copy-link").disabled = false;
@@ -480,7 +497,7 @@ $("reset-defaults").addEventListener("click", () => {
 
 $("copy-result").addEventListener("click", () => {
   if (!latest) return;
-  const text = `${densityPlainText(latest, latestDetail)}\n${resultUrl(queryNow())}`;
+  const text = `${densityPlainText(latest, latestDetail, latestView)}\n${resultUrl(queryNow())}`;
   withBusy($("copy-result"), "Copying…", async () => {
     try {
       await copyText(text);
