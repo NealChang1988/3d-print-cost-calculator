@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Official selling-price and density cases.
  * node scripts/check-expected.mjs --repo .

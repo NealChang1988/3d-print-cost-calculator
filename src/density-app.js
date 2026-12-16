@@ -1,13 +1,31 @@
 import { parseLooseNumber } from "./calc.js";
-import { DENSITY_ROWS, GRAMS_PER_LB, GRAMS_PER_OZ, convertDensity, densityPlainText, round2 } from "./density.js";
+import { DENSITY_LIMITS } from "./copy.js";
+import {
+  DENSITY_ROWS,
+  convertDensity,
+  densityPlainText,
+} from "./density.js";
+import { fillSelect, onUnitChanged, putAmount, switchSystem } from "./fields.js";
+import { buildQuery, hasResultParams, parseResultParams } from "./params.js";
+import { DENSITY_SAMPLE } from "./sample.js";
+import { clearStore, readStore, writeStore } from "./store.js";
+import { UNIT_LABELS, UNIT_SETS, formatQty, fromGrams } from "./units.js";
+import { copyText, resultUrl, setUnitPressed, showJobButtons, wireRecommend, withBusy } from "./ui.js";
 
+/** @param {string} id @returns {any} */
 const $ = (id) => document.getElementById(id);
 
 let syncing = false;
+let restoring = false;
 let direction = null;
 let densitySide = "g";
 let latest = null;
 let latestDetail = null;
+let system = "us";
+let showingSample = false;
+let jobEmpty = false;
+
+const US_LIMITS = "Density is from 0.1 to 5 g/cm³. Volume is from 0.001 in³ to 30,512 in³. Weight is from 0.001 oz to 17,637 oz.";
 
 function trimDisplay(n) {
   if (!Number.isFinite(n)) return "";
@@ -16,14 +34,14 @@ function trimDisplay(n) {
 }
 
 function selectedRow() {
-  const radio = document.querySelector('input[name="density-row"]:checked');
+  const radio = /** @type {HTMLInputElement | null} */ (document.querySelector('input[name="density-row"]:checked'));
   if (!radio) return null;
   return DENSITY_ROWS.find((row) => row.id === radio.value) || null;
 }
 
 function markRows() {
   for (const row of document.querySelectorAll("#density-table tr[data-density-id]")) {
-    const radio = row.querySelector('input[name="density-row"]');
+    const radio = /** @type {HTMLInputElement | null} */ (row.querySelector('input[name="density-row"]'));
     row.classList.toggle("is-selected", Boolean(radio && radio.checked));
   }
 }
@@ -55,17 +73,31 @@ function applySource() {
   $("custom-density").hidden = !$("source-custom").checked;
 }
 
+function paintUnits() {
+  const vol = UNIT_SETS.densityVol[system];
+  const wt = UNIT_SETS.densityWt[system];
+  if (![...$("volume-unit").options].some((option) => vol.includes(option.value))) {
+    fillSelect($("volume-unit"), vol, vol[0]);
+  }
+  if (![...$("weight-unit").options].some((option) => wt.includes(option.value))) {
+    fillSelect($("weight-unit"), wt, wt[0]);
+  }
+  const limits = $("density-limits");
+  if (limits) limits.textContent = system === "us" ? US_LIMITS : DENSITY_LIMITS;
+}
+
 function formatWeight(result) {
   const unit = $("weight-unit").value;
+  if (unit === "g") return trimDisplay(result.weightG);
   if (unit === "kg") return trimDisplay(result.weightG / 1000);
-  if (unit === "oz") return trimDisplay(round2(result.weightG / GRAMS_PER_OZ));
-  if (unit === "lb") return trimDisplay(round2(result.weightG / GRAMS_PER_LB));
-  return trimDisplay(result.weightG);
+  return formatQty(fromGrams(result.weightG, unit));
 }
 
 function formatVolume(result) {
-  if ($("volume-unit").value === "mm3") return trimDisplay(result.volumeMm3);
-  return trimDisplay(result.volumeCm3);
+  const unit = $("volume-unit").value;
+  if (unit === "mm3") return trimDisplay(result.volumeMm3);
+  if (unit === "cm3" || unit === "ml") return trimDisplay(result.volumeCm3);
+  return formatQty(unit === "in3" ? result.volumeCm3 / 16.387064 : result.volumeCm3 / 29.5735295625);
 }
 
 function clearOpposite() {
@@ -90,6 +122,7 @@ function showMessage(message, alert) {
   latest = null;
   latestDetail = null;
   if ($("copy-result").dataset.busy !== "1") $("copy-result").disabled = true;
+  if ($("copy-link").dataset.busy !== "1") $("copy-link").disabled = true;
   if ($("print-page").dataset.busy !== "1") $("print-page").disabled = true;
 }
 
@@ -97,8 +130,20 @@ function showResult(result, detail) {
   latest = result;
   latestDetail = detail;
   syncing = true;
-  if (direction === "toWeight") $("weight").value = formatWeight(result);
-  if (direction === "toVolume") $("volume").value = formatVolume(result);
+  if (direction === "toWeight") {
+    const shown = formatWeight(result);
+    $("weight").value = shown;
+    $("weight").dataset.base = String(result.weightG);
+    $("weight").dataset.baseUnit = "g";
+    $("weight").dataset.shown = shown;
+  }
+  if (direction === "toVolume") {
+    const shown = formatVolume(result);
+    $("volume").value = shown;
+    $("volume").dataset.base = String(result.volumeCm3);
+    $("volume").dataset.baseUnit = "cm3";
+    $("volume").dataset.shown = shown;
+  }
   syncing = false;
   const body = $("result-body");
   body.replaceChildren();
@@ -115,7 +160,7 @@ function showResult(result, detail) {
   const weightUnit = $("weight-unit").value;
   weightStrong.textContent = weightUnit === "g"
     ? `${trimDisplay(result.weightG)} g`
-    : `${trimDisplay(result.weightG)} g = ${formatWeight(result)} ${weightUnit}`;
+    : `${trimDisplay(result.weightG)} g = ${formatWeight(result)} ${UNIT_LABELS[weightUnit] || weightUnit}`;
   weight.append(weightStrong);
   const volume = document.createElement("p");
   volume.id = "density-volume";
@@ -125,6 +170,7 @@ function showResult(result, detail) {
   density.textContent = `${detail.display} g/cm³ = ${Number(result.kgPerM3).toLocaleString("en-US")} kg/m³`;
   body.append(title, weight, formula, volume, density);
   if ($("copy-result").dataset.busy !== "1") $("copy-result").disabled = false;
+  if ($("copy-link").dataset.busy !== "1") $("copy-link").disabled = false;
   if ($("print-page").dataset.busy !== "1") $("print-page").disabled = false;
   for (const id of ["density-gcm3", "density-kgm3", "volume", "weight"]) {
     $(id).closest(".field").classList.remove("is-error");
@@ -140,14 +186,31 @@ function markError(reason) {
 
 function reasonMessage(reason) {
   if (reason === "density") return "Enter a density from 0.1 to 5 g/cm³. Zero, a blank, and a negative number are not used.";
-  if (reason === "volume") return "Enter Volume from 0.01 to 500,000 cm³, or the same amount in mm³. Zero is not a finished answer.";
-  if (reason === "weight") return "Enter Weight from 0.01 g to 500,000 g. Zero is not a finished answer.";
+  if (reason === "volume") {
+    return system === "us"
+      ? "Enter Volume from 0.001 in³ to 30,512 in³. Zero is not a finished answer."
+      : "Enter Volume from 0.01 to 500,000 cm³, or the same amount in mm³. Zero is not a finished answer.";
+  }
+  if (reason === "weight") {
+    return system === "us"
+      ? "Enter Weight from 0.001 oz to 17,637 oz. Zero is not a finished answer."
+      : "Enter Weight from 0.01 g to 500,000 g. Zero is not a finished answer.";
+  }
   return "Enter Volume to see Weight, or enter Weight to see Volume.";
+}
+
+function amountFor(id, unitId, kind) {
+  const input = $(id);
+  if (input.dataset.base && input.value === input.dataset.shown && input.dataset.baseUnit) {
+    return { value: input.dataset.base, unit: input.dataset.baseUnit };
+  }
+  return { value: input.value, unit: $(unitId).value };
 }
 
 function recalc() {
   applySource();
   markRows();
+  paintUnits();
   const density = readDensity();
   if (!direction) {
     markError("");
@@ -167,12 +230,14 @@ function recalc() {
     showMessage(density.error, true);
     return;
   }
+  const volume = amountFor("volume", "volume-unit", "cm3");
+  const weight = amountFor("weight", "weight-unit", "weight");
   const result = convertDensity({
     density: density.value,
-    volume: $("volume").value,
-    volumeUnit: $("volume-unit").value,
-    weight: $("weight").value,
-    weightUnit: $("weight-unit").value,
+    volume: volume.value,
+    volumeUnit: volume.unit,
+    weight: weight.value,
+    weightUnit: weight.unit,
     direction,
   });
   if (!result.ok) {
@@ -202,65 +267,180 @@ function onDensityKg() {
   syncing = false;
 }
 
+function queryNow() {
+  const row = selectedRow();
+  return buildQuery({
+    sys: system,
+    row: row ? row.id : "",
+    custom: $("source-custom").checked ? "1" : "0",
+    dens: $("density-gcm3").value.trim(),
+    vol: $("volume").value,
+    volu: $("volume-unit").value,
+    volb: $("volume").dataset.base || "",
+    wt: $("weight").value,
+    wtu: $("weight-unit").value,
+    wtb: $("weight").dataset.base || "",
+    dir: direction || "",
+  });
+}
+
+function saveNow() {
+  if (restoring) return;
+  const prev = readStore() || {};
+  const row = selectedRow();
+  writeStore({
+    ...prev,
+    sys: system,
+    density: {
+      row: row ? row.id : "",
+      custom: $("source-custom").checked ? "1" : "0",
+      dens: $("density-gcm3").value.trim(),
+      vol: $("volume").value,
+      volu: $("volume-unit").value,
+      volb: $("volume").dataset.base || "",
+      wt: $("weight").value,
+      wtu: $("weight-unit").value,
+      wtb: $("weight").dataset.base || "",
+      dir: direction || "",
+      sample: showingSample,
+      empty: jobEmpty,
+    },
+  });
+}
+
+function applyData(data, { sample = false } = {}) {
+  restoring = true;
+  system = data.sys === "metric" ? "metric" : "us";
+  setUnitPressed(system);
+  paintUnits();
+  const custom = data.custom === "1";
+  $("source-row").checked = !custom;
+  $("source-custom").checked = custom;
+  applySource();
+  if (data.row) {
+    for (const node of document.querySelectorAll('input[name="density-row"]')) {
+      const radio = /** @type {HTMLInputElement} */ (node);
+      radio.checked = radio.value === data.row;
+    }
+  }
+  if (custom && data.dens) {
+    $("density-gcm3").value = data.dens;
+    onDensityG();
+  }
+  direction = data.dir === "toVolume" || data.dir === "toWeight" ? data.dir : null;
+  putAmount($("volume"), $("volume-unit"), {
+    amount: data.vol || "",
+    unit: data.volu,
+    base: data.volb,
+    kind: "cm3",
+    units: UNIT_SETS.densityVol[system],
+  });
+  putAmount($("weight"), $("weight-unit"), {
+    amount: data.wt || "",
+    unit: data.wtu,
+    base: data.wtb,
+    kind: "weight",
+    units: UNIT_SETS.densityWt[system],
+  });
+  if (!data.vol && !data.volb) {
+    $("volume").value = "";
+  }
+  showingSample = sample;
+  jobEmpty = false;
+  showJobButtons({ sample, empty: false });
+  restoring = false;
+  recalc();
+}
+
 function onEdit(event) {
+  if (syncing || restoring) return;
   const target = event.target;
-  if (syncing) return;
   if (target.id === "density-gcm3") onDensityG();
   if (target.id === "density-kgm3") onDensityKg();
-  if (target.id === "volume") direction = "toWeight";
-  if (target.id === "weight") direction = "toVolume";
+  if (target.id === "volume-unit" || target.id === "weight-unit") {
+    const prev = target.dataset.prev || target.value;
+    const input = target.id === "volume-unit" ? $("volume") : $("weight");
+    onUnitChanged(input, prev, target.value, target.id === "volume-unit" ? "cm3" : "weight");
+    target.dataset.prev = target.value;
+  } else if (target.id === "volume") {
+    direction = "toWeight";
+    delete target.dataset.base;
+    delete target.dataset.shown;
+  } else if (target.id === "weight") {
+    direction = "toVolume";
+    delete target.dataset.base;
+    delete target.dataset.shown;
+  }
   if (target.name === "density-source") applySource();
   if (target.name === "density-row") {
     $("source-row").checked = true;
     applySource();
   }
+  showingSample = false;
+  jobEmpty = false;
+  showJobButtons({ sample: false, empty: false });
   recalc();
+  saveNow();
 }
 
-async function withBusy(button, busyLabel, fn) {
-  const label = button.dataset.label || button.textContent;
-  button.dataset.label = label;
-  button.dataset.busy = "1";
-  button.disabled = true;
-  button.textContent = busyLabel;
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  try {
-    await fn();
-  } finally {
-    button.dataset.busy = "0";
-    button.textContent = label;
-    button.disabled = button.id === "reset" ? false : !latest;
-  }
-}
-
-async function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  document.body.append(area);
-  area.select();
-  const ok = document.execCommand("copy");
-  area.remove();
-  if (!ok) throw new Error("copy failed");
+function setSystem(next) {
+  if (next === system) return;
+  system = next;
+  setUnitPressed(system);
+  switchSystem($("volume"), $("volume-unit"), "densityVol", system, "cm3");
+  switchSystem($("weight"), $("weight-unit"), "densityWt", system, "weight");
+  paintUnits();
+  recalc();
+  saveNow();
 }
 
 function clearJob() {
   direction = null;
-  densitySide = "g";
-  $("source-row").checked = true;
-  $("source-custom").checked = false;
-  for (const id of ["density-gcm3", "density-kgm3", "volume", "weight"]) $(id).value = "";
-  $("volume-unit").value = "cm3";
-  $("weight-unit").value = "g";
-  for (const radio of document.querySelectorAll('input[name="density-row"]')) {
-    radio.checked = radio.value === "prusament_pla";
+  for (const id of ["volume", "weight"]) {
+    delete $(id).dataset.base;
+    delete $(id).dataset.shown;
+    $(id).value = "";
   }
-  applySource();
+  showingSample = false;
+  jobEmpty = true;
+  showJobButtons({ sample: false, empty: true });
   recalc();
+  saveNow();
+}
+
+function loadSample() {
+  applyData({ ...DENSITY_SAMPLE, sys: system }, { sample: true });
+  saveNow();
+}
+
+function resetDefaults() {
+  clearStore();
+  applyData({ ...DENSITY_SAMPLE, sys: "us" }, { sample: true });
+  saveNow();
+}
+
+function boot() {
+  wireRecommend(document.querySelector("h1").textContent.trim());
+  const saved = readStore();
+  if (hasResultParams(location.search, "density")) {
+    const parsed = parseResultParams(location.search, "density");
+    applyData({ ...DENSITY_SAMPLE, vol: "", wt: "", dir: "", ...parsed, sys: parsed.sys || "us" }, { sample: false });
+  } else if (saved && saved.density && !saved.legacy) {
+    applyData({
+      ...saved.density,
+      sys: saved.sys === "metric" ? "metric" : "us",
+    }, { sample: Boolean(saved.density.sample) && !saved.density.empty });
+    if (saved.density.empty) {
+      jobEmpty = true;
+      showingSample = false;
+      showJobButtons({ sample: false, empty: true });
+      direction = null;
+      recalc();
+    }
+  } else {
+    applyData({ ...DENSITY_SAMPLE, sys: saved && saved.sys === "metric" ? "metric" : "us" }, { sample: true });
+  }
+  saveNow();
 }
 
 $("calculator").addEventListener("input", onEdit);
@@ -274,18 +454,33 @@ $("density-table").addEventListener("click", (event) => {
   radio.checked = true;
   $("source-row").checked = true;
   applySource();
+  showingSample = false;
   recalc();
+  saveNow();
 });
 $("density-table").addEventListener("change", (event) => {
   if (event.target.name !== "density-row") return;
   $("source-row").checked = true;
   applySource();
   recalc();
+  saveNow();
+});
+
+$("units-us").addEventListener("click", () => setSystem("us"));
+$("units-metric").addEventListener("click", () => setSystem("metric"));
+$("clear-refill").addEventListener("click", () => {
+  clearJob();
+  withBusy($("clear-refill"), "Clearing…", async () => {});
+});
+$("load-sample").addEventListener("click", () => loadSample());
+$("reset-defaults").addEventListener("click", () => {
+  resetDefaults();
+  withBusy($("reset-defaults"), "Resetting…", async () => {});
 });
 
 $("copy-result").addEventListener("click", () => {
   if (!latest) return;
-  const text = densityPlainText(latest, latestDetail);
+  const text = `${densityPlainText(latest, latestDetail)}\n${resultUrl(queryNow())}`;
   withBusy($("copy-result"), "Copying…", async () => {
     try {
       await copyText(text);
@@ -294,8 +489,24 @@ $("copy-result").addEventListener("click", () => {
       note.className = "errors";
       note.textContent = "Copy did not work. Select the result and copy it yourself.";
       $("result-body").append(note);
+      throw new Error("copy");
     }
-  });
+  }, "Copied!").catch(() => {});
+});
+
+$("copy-link").addEventListener("click", () => {
+  if (!latest) return;
+  withBusy($("copy-link"), "Copying…", async () => {
+    try {
+      await copyText(resultUrl(queryNow()));
+    } catch {
+      const note = document.createElement("p");
+      note.className = "errors";
+      note.textContent = "Copy did not work. Select the address and copy it yourself.";
+      $("result-body").append(note);
+      throw new Error("copy");
+    }
+  }, "Copied!").catch(() => {});
 });
 
 $("print-page").addEventListener("click", () => {
@@ -306,17 +517,12 @@ $("print-page").addEventListener("click", () => {
   });
 });
 
-$("reset").addEventListener("click", () => {
-  withBusy($("reset"), "Resetting…", async () => {
-    clearJob();
-  });
-});
-
 document.addEventListener("focusin", (event) => {
-  if (event.target.matches("input, select, textarea")) document.body.classList.add("is-typing");
+  const target = /** @type {HTMLElement | null} */ (event.target);
+  if (target && target.matches("input, select, textarea")) document.body.classList.add("is-typing");
 });
 document.addEventListener("focusout", () => {
   document.body.classList.remove("is-typing");
 });
 
-recalc();
+boot();

@@ -42,7 +42,7 @@ import {
 } from "../src/copy.js";
 import { DENSITY_DISCLAIMER, DENSITY_ROWS, UNIT_NOTE } from "../src/density.js";
 import { WORKED } from "../src/examples.js";
-import { faviconPng, ogPng } from "./png.js";
+import { faviconPng, iconPng, ogCard, ogPng } from "./png.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -87,7 +87,21 @@ export function beaconTag(token) {
   return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${value}"}'></script>\n`;
 }
 
-function workedSection() {
+function recommendHtml(title, canonical) {
+  const subject = encodeURIComponent(title);
+  const url = encodeURIComponent(canonical);
+  return `<section class="share-recommend" aria-labelledby="recommend-title">
+    <h2 id="recommend-title">Recommend this tool</h2>
+    <div class="actions">
+      <a class="button" id="share-email" href="mailto:?subject=${subject}&amp;body=${url}">Email</a>
+      <a class="button" id="share-reddit" target="_blank" rel="noopener noreferrer" href="https://www.reddit.com/submit?url=${url}&amp;title=${subject}">Reddit</a>
+      <a class="button" id="share-x" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/post?url=${url}&amp;text=${subject}">X</a>
+      <button type="button" id="share-phone" hidden>Share from phone</button>
+    </div>
+  </section>`;
+}
+
+function workedSection(recommend) {
   const articles = WORKED.map((example) => `    <article class="worked-item" id="example-${example.id}">
       <h3>${esc(example.heading)}</h3>
       ${example.steps.map((step) => `<p>${esc(step)}</p>`).join("\n      ")}
@@ -108,8 +122,9 @@ function workedSection() {
     <h3>Are my numbers sent anywhere?</h3>
     <p>${esc(FAQ_NUMBERS)}</p>
   </section>
-  <p class="also"><a href="/">Open ${esc(TOOL_HOME)} without these examples.</a></p>
-  <p class="also"><a href="/3d-printing-price-calculator/">${esc(PRICE_ALSO)}</a></p>
+  ${recommend}
+  <p class="also"><a href="/">${esc(TOOL_HOME)}</a></p>
+  <p class="also">${esc(PRICE_ALSO)}: <a href="/3d-printing-price-calculator/">${esc(TOOL_PRICE)}</a></p>
   <p class="also"><a href="/filament-density-chart/">${esc(TOOL_DENSITY)}</a></p>`;
 }
 
@@ -148,20 +163,25 @@ function densityRowsHtml() {
   return html;
 }
 
-function chooseTail(html, kind) {
+function chooseTail(html, kind, recommend) {
   if (kind === "home") {
     return html
       .replace(/<!--SYNONYM_AFTER-->[\s\S]*?<!--\/SYNONYM_AFTER-->/, "")
       .replaceAll("<!--HOME_AFTER-->", "")
-      .replaceAll("<!--/HOME_AFTER-->", "");
+      .replaceAll("<!--/HOME_AFTER-->", "")
+      .replaceAll("{{RECOMMEND}}", recommend);
   }
   return html
-    .replace(/<!--HOME_AFTER-->[\s\S]*?<!--\/HOME_AFTER-->/, workedSection())
+    .replace(/<!--HOME_AFTER-->[\s\S]*?<!--\/HOME_AFTER-->/, workedSection(recommend))
     .replaceAll("<!--SYNONYM_AFTER-->", "")
     .replaceAll("<!--/SYNONYM_AFTER-->", "");
 }
 
-export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, beaconToken } = {}) {
+/**
+ * @param {{ outDir?: string, siteUrl?: string, beaconToken?: string }} [options]
+ */
+export async function buildSite(options = {}) {
+  const { outDir = path.join(root, "dist"), siteUrl, beaconToken } = options;
   const explicit = siteUrl || process.env.SITE_URL;
   if (!explicit) {
     console.warn("SITE_URL is not set. Using http://127.0.0.1:8787 for canonical, sitemap, and og:image URLs.");
@@ -172,6 +192,8 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
   await mkdir(path.join(outDir, "3d-printing-cost-calculator"), { recursive: true });
   await mkdir(path.join(outDir, "3d-printing-price-calculator"), { recursive: true });
   await mkdir(path.join(outDir, "filament-density-chart"), { recursive: true });
+  await mkdir(path.join(outDir, "privacy"), { recursive: true });
+  await mkdir(path.join(outDir, "about"), { recursive: true });
 
   const template = await readFile(path.join(root, "src", "page.html"), "utf8");
   const shared = {
@@ -194,7 +216,6 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
     EMAIL: FEEDBACK_EMAIL,
     FAQ_NUMBERS,
     EXAMPLES_LINK: HOME_EXAMPLES_LINK,
-    OG_IMAGE: `${origin}/og.png`,
     PRICE_ALSO,
     TOOL_DENSITY,
     TOOL_HOME,
@@ -222,6 +243,7 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
       canonical: `${origin}/`,
       otherHref: "/3d-printing-cost-calculator/",
       otherName: TOOL_SYNONYM,
+      image: `${origin}/og.png`,
     },
     {
       file: "3d-printing-cost-calculator/index.html",
@@ -233,10 +255,12 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
       canonical: `${origin}/3d-printing-cost-calculator/`,
       otherHref: "/",
       otherName: TOOL_HOME,
+      image: `${origin}/og-printing-cost.png`,
     },
   ];
   for (const page of pages) {
-    let html = fill(template.replaceAll("{{NAV}}", navHtml(page.self)), {
+    const recommend = recommendHtml(page.title, page.canonical);
+    let html = fill(template.replaceAll("{{NAV}}", navHtml(page.self)).replaceAll("{{RECOMMEND}}", recommend), {
       ...shared,
       TITLE: page.title,
       DESCRIPTION: page.description,
@@ -245,8 +269,9 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
       SELF: page.self,
       OTHER_HREF: page.otherHref,
       OTHER_NAME: page.otherName,
+      OG_IMAGE: page.image,
     });
-    html = chooseTail(html, page.kind).replace("<!--BEACON-->", beacon);
+    html = chooseTail(html, page.kind, recommend).replace("<!--BEACON-->", beacon);
     if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
     await writeFile(path.join(outDir, page.file), html);
   }
@@ -259,6 +284,7 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
       description: PRICE_DESCRIPTION,
       lede: PRICE_LEDE,
       self: "/3d-printing-price-calculator/",
+      image: `${origin}/og-price.png`,
     },
     {
       file: "filament-density-chart/index.html",
@@ -267,32 +293,53 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
       description: DENSITY_DESCRIPTION,
       lede: DENSITY_LEDE,
       self: "/filament-density-chart/",
+      image: `${origin}/og-density.png`,
     },
   ];
   for (const page of extraPages) {
     const source = await readFile(path.join(root, "src", page.template), "utf8");
-    let html = fill(source.replaceAll("{{NAV}}", navHtml(page.self)), {
+    const canonical = `${origin}${page.self}`;
+    let html = fill(source.replaceAll("{{NAV}}", navHtml(page.self)).replaceAll("{{RECOMMEND}}", recommendHtml(page.title, canonical)), {
       ...shared,
       TITLE: page.title,
       DESCRIPTION: page.description,
       LEDE: page.lede,
-      CANONICAL: `${origin}${page.self}`,
+      CANONICAL: canonical,
+      OG_IMAGE: page.image,
     });
     html = html.replace("<!--DENSITY_ROWS-->", densityRowsHtml()).replace("<!--BEACON-->", beacon);
     if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
     await writeFile(path.join(outDir, page.file), html);
   }
 
-  await cp(path.join(root, "src", "app.js"), path.join(outDir, "app.js"));
-  await cp(path.join(root, "src", "calc.js"), path.join(outDir, "calc.js"));
-  await cp(path.join(root, "src", "copy.js"), path.join(outDir, "copy.js"));
-  await cp(path.join(root, "src", "examples.js"), path.join(outDir, "examples.js"));
-  await cp(path.join(root, "src", "styles.css"), path.join(outDir, "styles.css"));
-  await cp(path.join(root, "src", "price-calc.js"), path.join(outDir, "price-calc.js"));
-  await cp(path.join(root, "src", "price-app.js"), path.join(outDir, "price-app.js"));
-  await cp(path.join(root, "src", "density.js"), path.join(outDir, "density.js"));
-  await cp(path.join(root, "src", "density-app.js"), path.join(outDir, "density-app.js"));
+  for (const file of [
+    "app.js", "calc.js", "copy.js", "examples.js", "styles.css", "price-calc.js", "price-app.js",
+    "density.js", "density-app.js", "units.js", "store.js", "params.js", "fields.js", "ui.js",
+    "sample.js", "cost-fields.js",
+  ]) {
+    await cp(path.join(root, "src", file), path.join(outDir, file));
+  }
   await writeFile(path.join(outDir, "og.png"), ogPng());
+  await writeFile(path.join(outDir, "og-printing-cost.png"), ogCard("3D PRINTING COST", "CALCULATOR"));
+  await writeFile(path.join(outDir, "og-price.png"), ogCard("3D PRINTING PRICE", "CALCULATOR"));
+  await writeFile(path.join(outDir, "og-density.png"), ogCard("FILAMENT DENSITY", "CHART"));
+  await writeFile(path.join(outDir, "icon-192.png"), iconPng(192));
+  await writeFile(path.join(outDir, "icon-512.png"), iconPng(512));
+  await writeFile(path.join(outDir, "icon-512-maskable.png"), iconPng(512, true));
+  await writeFile(path.join(outDir, "apple-touch-icon.png"), iconPng(180));
+  await writeFile(path.join(outDir, "manifest.webmanifest"), `${JSON.stringify({
+    name: "3D Print Cost Calculator",
+    short_name: "Print Cost",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#f3efe4",
+    theme_color: "#0d5c56",
+    icons: [
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  }, null, 2)}\n`);
   await writeFile(path.join(outDir, "favicon-32.png"), faviconPng());
   await writeFile(path.join(outDir, "favicon.svg"), `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
@@ -309,45 +356,104 @@ export async function buildSite({ outDir = path.join(root, "dist"), siteUrl, bea
   <url><loc>${origin}/3d-printing-cost-calculator/</loc></url>
   <url><loc>${origin}/3d-printing-price-calculator/</loc></url>
   <url><loc>${origin}/filament-density-chart/</loc></url>
+  <url><loc>${origin}/privacy/</loc></url>
+  <url><loc>${origin}/about/</loc></url>
 </urlset>
 `);
-  await writeFile(path.join(outDir, "404.html"), `<!DOCTYPE html>
+  const footer = `<footer>
+    <nav class="footer-nav" aria-label="Site">
+      <a href="/privacy/">Privacy</a>
+      <a href="/about/">About</a>
+      <a href="mailto:${esc(FEEDBACK_EMAIL)}">Send feedback</a>
+    </nav>
+    <p>${esc(PRIVACY)}</p>
+    <p>On a phone, you can add this site to your home screen from the browser menu.</p>
+  </footer>`;
+  /**
+   * @param {{ title: string, description: string, canonical: string, main: string, robots?: string, file?: string }} page
+   */
+  function infoPage(page) {
+    const { title, description, canonical, robots, main } = page;
+    const image = `${origin}/og.png`;
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page not found</title>
-  <meta name="robots" content="noindex">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(description)}">
+  ${robots ? `<meta name="robots" content="${esc(robots)}">` : ""}
+  <link rel="canonical" href="${esc(canonical)}">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:url" content="${esc(canonical)}">
+  <meta property="og:image" content="${esc(image)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(title)}">
+  <meta name="twitter:description" content="${esc(description)}">
+  <meta name="twitter:image" content="${esc(image)}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d5c56">
   <link rel="stylesheet" href="/styles.css">
   ${beacon}
 </head>
 <body>
   <header>
-    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tool-nav">Tools</button>
-    <nav id="tool-nav" aria-label="Tool">
+    <nav id="tool-nav" aria-label="Tools">
       ${navHtml("")}
     </nav>
   </header>
-  <script>
-    (() => {
-      const button = document.querySelector(".nav-toggle");
-      const header = document.querySelector("header");
-      if (!button || !header) return;
-      button.addEventListener("click", () => {
-        const open = button.getAttribute("aria-expanded") !== "true";
-        button.setAttribute("aria-expanded", open ? "true" : "false");
-        header.classList.toggle("nav-open", open);
-      });
-    })();
-  </script>
   <main>
-    <h1>Page not found</h1>
-    <p><a href="/">3D Print Cost Calculator</a></p>
+    <h1>${esc(title)}</h1>
+    ${main}
   </main>
+  ${footer}
 </body>
 </html>
-`);
+`;
+  }
+  await writeFile(path.join(outDir, "privacy", "index.html"), infoPage({
+    title: "Privacy",
+    description: "How 3D Print Cost Calculator handles the numbers you type, settings saved on this device, and page visits.",
+    canonical: `${origin}/privacy/`,
+    main: `<p>The numbers you type are calculated in your browser. They are not uploaded or stored on a server.</p>
+    <p>Settings you choose to keep, such as your last inputs and your unit system, are saved only in this browser on this device. You can remove them with Reset defaults, or by clearing this site's data in your browser.</p>
+    <p>A result link carries the numbers only inside the link you copy yourself. Nothing is sent unless you share that link.</p>
+    <p>Page visits may be counted anonymously with Cloudflare Web Analytics. That count does not include the numbers you type.</p>
+    <p>There is no account and no form. ${esc(PRIVACY)}</p>
+    <p>The site does not show ads today, but may show Google AdSense ads in the future. Google and its partners may then use cookies or similar technology to show and measure ads. You can manage or opt out of personalized ads in <a href="https://adssettings.google.com/">Google's ad settings</a>. This page will be updated before ads appear.</p>
+    <p>Questions: <a href="mailto:${esc(FEEDBACK_EMAIL)}">Send feedback</a>.</p>`,
+  }));
+  await writeFile(path.join(outDir, "about", "index.html"), infoPage({
+    title: "About",
+    description: "Free browser calculators for 3D print cost, selling price, and filament density. Results are estimates.",
+    canonical: `${origin}/about/`,
+    main: `<p>This is a free set of calculators for 3D print cost, selling price, and filament density.</p>
+    <ul class="plain">
+      <li><a href="/">${esc(TOOL_HOME)}</a></li>
+      <li><a href="/3d-printing-cost-calculator/">${esc(TOOL_SYNONYM)}</a></li>
+      <li><a href="/3d-printing-price-calculator/">${esc(TOOL_PRICE)}</a></li>
+      <li><a href="/filament-density-chart/">${esc(TOOL_DENSITY)}</a></li>
+    </ul>
+    <p>The math runs in your browser. ${esc(PRIVACY)}</p>
+    <p>${esc(DISCLAIMER)}</p>
+    <p>This is a small independent project. It is not a company, and it is not affiliated with filament or printer makers.</p>
+    <p>Questions: <a href="mailto:${esc(FEEDBACK_EMAIL)}">Send feedback</a>.</p>`,
+  }));
+  await writeFile(path.join(outDir, "404.html"), infoPage({
+    title: "Page not found",
+    description: "That page is not on 3D Print Cost Calculator.",
+    canonical: `${origin}/`,
+    robots: "noindex",
+    main: `<p>That page is not here.</p>
+    <p><a href="/">${esc(TOOL_HOME)}</a></p>`,
+  }));
   return { outDir, origin };
 }
 

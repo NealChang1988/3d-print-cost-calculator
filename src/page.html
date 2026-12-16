@@ -12,14 +12,21 @@
   <meta property="og:image" content="{{OG_IMAGE}}">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{TITLE}}">
+  <meta name="twitter:description" content="{{DESCRIPTION}}">
+  <meta name="twitter:image" content="{{OG_IMAGE}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d5c56">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header>
-    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="tool-nav">Tools</button>
-    <nav id="tool-nav" aria-label="Tool">
+    <nav id="tool-nav" aria-label="Tools">
       {{NAV}}
     </nav>
   </header>
@@ -30,6 +37,23 @@
 
     <section class="calculator" id="calculator" aria-label="Calculator">
       <div class="inputs">
+        <div class="work-head">
+          <div class="unit-switch" role="group" aria-label="Units">
+            <span class="label">Units</span>
+            <button type="button" id="units-us" aria-pressed="true">US</button>
+            <button type="button" id="units-metric" aria-pressed="false">Metric</button>
+          </div>
+          <div class="save-row">
+            <p class="save-note" id="save-note">Your settings are saved on this device, so you do not have to type them again next time.</p>
+            <button type="button" id="reset-defaults">Reset defaults</button>
+          </div>
+          <div class="sample-row">
+            <p class="sample-note" id="sample-note">Sample numbers are filled in. Change them to yours.</p>
+            <button type="button" id="clear-refill">Clear and refill</button>
+            <button type="button" id="load-sample" hidden>Load sample</button>
+          </div>
+          <p class="hint" id="unit-hint"></p>
+        </div>
         <div class="field">
           <span class="label" id="mode-label">Material</span>
           <div class="choices" role="radiogroup" aria-labelledby="mode-label">
@@ -47,10 +71,10 @@
         <div class="field">
           <label for="package-amount" id="label-pack">Spool weight</label>
           <div class="row">
-            <input id="package-amount" inputmode="decimal" autocomplete="off" spellcheck="false" value="1">
+            <input id="package-amount" inputmode="decimal" autocomplete="off" spellcheck="false" value="2.205">
             <select id="package-unit" aria-label="Spool weight unit">
-              <option value="g">g</option>
-              <option value="kg" selected>kg</option>
+              <option value="lb" selected>lb</option>
+              <option value="oz">oz</option>
             </select>
           </div>
           <p class="hint" id="package-note"></p>
@@ -59,10 +83,10 @@
         <div class="field">
           <label for="usage-amount" id="label-usage">Print weight</label>
           <div class="row">
-            <input id="usage-amount" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 87.4">
+            <input id="usage-amount" inputmode="decimal" autocomplete="off" spellcheck="false" value="3.083" placeholder="e.g. 3 oz">
             <select id="usage-unit" aria-label="Print weight unit">
-              <option value="g" selected>g</option>
-              <option value="kg">kg</option>
+              <option value="oz" selected>oz</option>
+              <option value="lb">lb</option>
             </select>
           </div>
           <p class="hint" id="usage-note"></p>
@@ -176,7 +200,6 @@
           <p class="hint">Only shown on the copied text and the printed page, so you can tell jobs apart. Not used in the math.</p>
         </div>
 
-        <button type="button" id="reset">Reset</button>
       </div>
 
       <div class="results" id="results" aria-live="polite">
@@ -184,9 +207,14 @@
         <p id="currency-note" class="notice" hidden></p>
         <div id="result-body"></div>
         <p id="disclaimer">{{DISCLAIMER}}</p>
-        <div class="actions">
-          <button type="button" id="copy-result" disabled>Copy result</button>
-          <button type="button" id="print-page" disabled>Print</button>
+        <div class="share-take">
+          <h2 id="take-title">Take this quote</h2>
+          <div class="actions">
+            <button type="button" id="copy-result" data-label="Copy quote summary" disabled>Copy quote summary</button>
+            <button type="button" id="copy-link" data-label="Copy result link" disabled>Copy result link</button>
+            <button type="button" id="print-page" data-label="Print" disabled>Print</button>
+          </div>
+          <p id="copy-status" class="hint" aria-live="polite"></p>
         </div>
       </div>
     </section>
@@ -248,30 +276,27 @@
       <p>{{DISCLAIMER}}</p>
     </section>
 
-    <p class="also"><a href="{{OTHER_HREF}}">{{EXAMPLES_LINK}}</a></p>
-    <p class="also"><a href="/3d-printing-price-calculator/">{{PRICE_ALSO}}</a></p>
+    {{RECOMMEND}}
+    <p class="also">{{EXAMPLES_LINK}} on <a href="{{OTHER_HREF}}">{{OTHER_NAME}}</a>.</p>
+    <p class="also">{{PRICE_ALSO}} with <a href="/3d-printing-price-calculator/">{{TOOL_PRICE}}</a>.</p>
     <p class="also"><a href="/filament-density-chart/">{{TOOL_DENSITY}}</a></p>
     <!--/HOME_AFTER-->
     <!--SYNONYM_AFTER-->
     <!--/SYNONYM_AFTER-->
-    <p class="feedback"><a href="mailto:{{EMAIL}}">Send feedback</a></p>
   </main>
+  <footer>
+    <nav class="footer-nav" aria-label="Site">
+      <a href="/privacy/">Privacy</a>
+      <a href="/about/">About</a>
+      <a href="mailto:{{EMAIL}}">Send feedback</a>
+    </nav>
+    <p>{{PRIVACY}}</p>
+    <p>On a phone, you can add this site to your home screen from the browser menu.</p>
+  </footer>
   <button type="button" id="price-bar" class="price-bar">
     <span>Total cost <strong id="bar-cost">—</strong></span>
     <span>Suggested price <strong id="bar-price">—</strong></span>
   </button>
-  <script>
-    (() => {
-      const button = document.querySelector(".nav-toggle");
-      const header = document.querySelector("header");
-      if (!button || !header) return;
-      button.addEventListener("click", () => {
-        const open = button.getAttribute("aria-expanded") !== "true";
-        button.setAttribute("aria-expanded", open ? "true" : "false");
-        header.classList.toggle("nav-open", open);
-      });
-    })();
-  </script>
   <script type="module" src="/app.js"></script>
   <!--BEACON-->
 </body>
