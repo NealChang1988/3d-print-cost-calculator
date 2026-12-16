@@ -1,5 +1,5 @@
 import { materialLabels, howMaterial, slicerHint } from "./copy.js";
-import { clearStamp, fillSelect, onUnitChanged, putAmount, readStamped, stamp, switchSystem } from "./fields.js";
+import { clearStamp, ensureStamp, fillSelect, onUnitChanged, putAmount, readStamped, stamp, switchSystem } from "./fields.js";
 import { UNIT_SETS, baseUnit, formatQty, fromBase, toBase } from "./units.js";
 
 /** @param {string} id @returns {any} */
@@ -94,6 +94,7 @@ export function switchCostUnits(system, mode) {
   const prevUse = $("usage-unit").value;
   switchSystem($("package-amount"), $("package-unit"), sets.pack, system, kind);
   switchSystem($("usage-amount"), $("usage-unit"), sets.use, system, kind);
+  ensureStamp($("waste-amount"), prevUse, kind);
   onUnitChanged($("waste-amount"), prevUse, $("usage-unit").value, kind);
   const hint = $("unit-hint");
   if (hint) hint.textContent = unitHint(mode, system);

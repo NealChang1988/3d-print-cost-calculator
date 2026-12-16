@@ -10,7 +10,7 @@ import {
   readAmounts,
   switchCostUnits,
 } from "./cost-fields.js";
-import { clearStamp, onUnitChanged } from "./fields.js";
+import { clearStamp, ensureStamp, onUnitChanged } from "./fields.js";
 import { parseResultParams, hasResultParams, buildQuery } from "./params.js";
 import { COST_SAMPLE } from "./sample.js";
 import { clearStore, readStore, writeStore } from "./store.js";
@@ -357,7 +357,10 @@ function onEdit(event) {
   if (target.id === "package-unit" || target.id === "usage-unit") {
     const prev = target.dataset.prev || target.value;
     const kind = kindOf(currentMode);
-    if (target.id === "usage-unit") onUnitChanged($("waste-amount"), prev, target.value, kind);
+    if (target.id === "usage-unit") {
+      ensureStamp($("waste-amount"), prev, kind);
+      onUnitChanged($("waste-amount"), prev, target.value, kind);
+    }
     onUnitChanged(target.id === "package-unit" ? $("package-amount") : $("usage-amount"), prev, target.value, kind);
     target.dataset.prev = target.value;
   } else if (target.id === "package-amount" || target.id === "usage-amount" || target.id === "waste-amount") {

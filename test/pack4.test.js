@@ -12,6 +12,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { parseQuantity } from "../src/calc.js";
+import { ensureStamp, onUnitChanged } from "../src/fields.js";
+import { parseResultParams } from "../src/params.js";
+import { formatQty, GRAMS_PER_OZ } from "../src/units.js";
 import { buildSite } from "../scripts/build.js";
 import { check as footerCheck } from "../gate-checks-proposed/footer-privacy-about.mjs";
 import { check as shareCheck } from "../gate-checks-proposed/share-groups.mjs";
@@ -169,6 +172,23 @@ test("item 3 manifest is linked and valid, with no install prompt", async () => 
   }
   assert.equal(blob.includes("beforeinstallprompt"), false);
   await rm(outDir, { recursive: true, force: true });
+});
+
+test("extra waste and pasted amounts survive a unit change and a result link", () => {
+  const waste = { value: "0.5", dataset: {} };
+  ensureStamp(waste, "oz", "weight");
+  onUnitChanged(waste, "oz", "g", "weight");
+  assert.equal(waste.value, formatQty(0.5 * GRAMS_PER_OZ));
+  assert.ok(Math.abs(Number(waste.dataset.base) - 0.5 * GRAMS_PER_OZ) < 1e-9);
+
+  const parsed = parseResultParams("?price=%2422.99&use=3%20oz&useu=oz&kwh=0.16", "cost");
+  assert.equal(parsed.price, "$22.99");
+  assert.equal(parsed.use, "3 oz");
+  assert.equal(parsed.useu, "oz");
+  const ignored = parseResultParams("?price=abc&use=zzz&pkgb=nope", "cost");
+  assert.equal(ignored.price, undefined);
+  assert.equal(ignored.use, undefined);
+  assert.equal(ignored.pkgb, undefined);
 });
 
 test("item 5 accepts US units and a fresh page defaults to them", async () => {

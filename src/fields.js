@@ -89,6 +89,19 @@ export function switchSystem(input, select, setKey, system, kind) {
   stamp(input, exact, baseUnit(kind), formatQty(fromBase(exact, select.value, kind)));
 }
 
+/** Remember a typed amount in `unit` so a later unit change keeps the same physical quantity. */
+export function ensureStamp(input, unit, kind) {
+  if (input.dataset.base && input.value === input.dataset.shown) return;
+  const text = String(input.value || "").trim();
+  if (!text) return;
+  const measure = kind === "weight" ? "weight" : "volume";
+  const parsed = parseQuantity(text, measure);
+  if (!parsed.ok || !Number.isFinite(parsed.value)) return;
+  const exact = toBase(parsed.value, parsed.unit || unit, kind);
+  if (exact == null || !Number.isFinite(exact)) return;
+  stamp(input, exact, baseUnit(kind), text);
+}
+
 export function onUnitChanged(input, previous, next, kind) {
   if (!(input.dataset.base && input.value === input.dataset.shown)) return;
   const exact = Number(input.dataset.base);

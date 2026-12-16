@@ -10,7 +10,7 @@
  * row density id, custom 1|0, dens g/cm³, vol/volu/volb, wt/wtu/wtb, dir toWeight|toVolume.
  */
 
-import { parseTime } from "./calc.js";
+import { parseLooseNumber, parseQuantity, parseTime } from "./calc.js";
 
 const CURRENCIES = new Set(["USD", "EUR", "GBP", "CAD", "TWD", "AUD"]);
 const UNITS = new Set(["g", "kg", "oz", "lb", "ml", "L", "floz", "gal", "cm3", "mm3", "in3"]);
@@ -41,12 +41,21 @@ function cleanText(value, max) {
   return text;
 }
 
-function cleanAmount(value) {
+function cleanNumber(value) {
   const text = cleanText(value, 40);
   if (text == null) return undefined;
   const n = Number(text.replace(/,/g, ""));
   if (!Number.isFinite(n)) return undefined;
   return text;
+}
+
+/** Keep text the calculator already accepts, including "$22.99" and "3 oz". */
+function cleanAmount(value) {
+  const text = cleanText(value, 40);
+  if (text == null) return undefined;
+  if (parseLooseNumber(text).ok) return text;
+  if (parseQuantity(text, "weight").ok || parseQuantity(text, "volume").ok) return text;
+  return undefined;
 }
 
 function cleanUnit(value) {
@@ -101,7 +110,7 @@ export function parseResultParams(search, kind) {
   }
   for (const key of ["pkgb", "useb", "wasteb", "volb", "wtb"]) {
     if (!params.has(key)) continue;
-    const amount = cleanAmount(params.get(key));
+    const amount = cleanNumber(params.get(key));
     if (amount != null) out[key] = amount;
   }
   for (const key of ["pkgu", "useu", "volu", "wtu"]) {
