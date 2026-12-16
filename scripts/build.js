@@ -11,7 +11,6 @@ import {
   DENSITY_LEDE,
   DENSITY_LIMITS,
   HOME_DESCRIPTION,
-  HOME_EXAMPLES_LINK,
   HOW_DENSITY,
   HOW_KEEP,
   HOW_PRICE,
@@ -126,7 +125,7 @@ function workedSection(recommend) {
     <p>${esc(FAQ_NUMBERS)}</p>
   </section>
   ${recommend}
-  <p class="also"><a href="/3d-printing-price-calculator/">${esc(PRICE_ALSO)}</a></p>
+  <p class="also"><a href="/3d-printing-price-calculator/">${esc(TOOL_PRICE)}</a></p>
   <p class="also"><a href="/filament-density-chart/">${esc(TOOL_DENSITY)}</a></p>`;
 }
 
@@ -221,7 +220,6 @@ export async function buildSite(options = {}) {
     CURRENCY_HINT,
     EMAIL: FEEDBACK_EMAIL,
     FAQ_NUMBERS,
-    EXAMPLES_LINK: HOME_EXAMPLES_LINK,
     PRICE_ALSO,
     TOOL_DENSITY,
     TOOL_HOME,
@@ -250,7 +248,7 @@ export async function buildSite(options = {}) {
       otherHref: "/3d-printing-cost-calculator/",
       otherName: TOOL_SYNONYM,
       image: `${origin}/og.png`,
-      homeJump: `<p class="also"><a href="/3d-printing-cost-calculator/">${esc(HOME_EXAMPLES_LINK)}</a></p>`,
+      homeJump: `<p class="also"><a href="/3d-printing-cost-calculator/">${esc(TOOL_SYNONYM)}</a></p>`,
     },
     {
       file: "3d-printing-cost-calculator/index.html",

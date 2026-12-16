@@ -220,6 +220,28 @@ test("checker round holds in the browser", { timeout: 180000 }, async () => {
     const perOz = await evaluate(tab.client, `document.getElementById("result-body").innerText`);
     assert.match(perOz, /Material cost per oz: \$0\.6518/);
 
+    await evaluate(tab.client, `(() => {
+      const usage = document.getElementById("usage-amount");
+      usage.value = "120 g";
+      usage.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    const typedGram = await evaluate(tab.client, `document.getElementById("result-body").innerText`);
+    assert.match(typedGram, /Print weight 120 g/);
+    assert.equal(typedGram.includes("120 g oz"), false);
+    await evaluate(tab.client, `(() => {
+      const usage = document.getElementById("usage-amount");
+      usage.value = "１２";
+      usage.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    const fullwidth = await evaluate(tab.client, `document.getElementById("result-body").innerText`);
+    assert.match(fullwidth, /Print weight 12 oz/);
+    assert.equal(fullwidth.includes("１２"), false);
+    await evaluate(tab.client, `(() => {
+      const usage = document.getElementById("usage-amount");
+      usage.value = "3.083";
+      usage.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+
     await evaluate(tab.client, `document.getElementById("mode-resin").click()`);
     const resin = await evaluate(tab.client, `({
       price: document.getElementById("material-price").value,
@@ -250,7 +272,7 @@ test("checker round holds in the browser", { timeout: 180000 }, async () => {
       return links;
     })()`);
     assert.deepEqual(footer.map((link) => link.text), [
-      "See 5 worked cost examples (filament and resin)",
+      "3D Printing Cost Examples",
       "3D Printing Price Calculator",
       "Filament Density Chart",
     ]);

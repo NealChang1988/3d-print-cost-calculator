@@ -13,7 +13,6 @@ import {
   MARKUP_NOTE,
   MARGIN_NOTE,
   FAQ_NUMBERS,
-  HOME_EXAMPLES_LINK,
   LEDE,
   PRIVACY,
   SYNONYM_DESCRIPTION,
@@ -228,7 +227,7 @@ test("how to use has 3 boxes whose sentences use the field labels", async () => 
 
 test("the synonym page has its own examples and both pages mention visit counts", async () => {
   const { outDir, home, other } = await built();
-  assert.ok(home.includes(HOME_EXAMPLES_LINK));
+  assert.match(home, /href="\/3d-printing-cost-calculator\/">3D Printing Cost Examples</);
   assert.equal(home.includes("Same calculator"), false);
   assert.equal(home.includes('id="worked-examples"'), false);
   assert.ok(home.includes(LEDE));
@@ -335,7 +334,8 @@ test("selling price and density pages keep the fixed layout and the official wor
   assert.match(price, /id="price-bar"/);
   assert.equal((price.match(/mailto:/g) || []).length, 2);
   assert.ok(home.includes(PRICE_ALSO));
-  assert.ok(other.includes(PRICE_ALSO));
+  assert.match(other, /href="\/3d-printing-price-calculator\/">3D Printing Price Calculator</);
+  assert.match(other, /href="\/filament-density-chart\/">Filament Density Chart</);
   assert.match(home, /href="\/3d-printing-price-calculator\/"/);
 
   assert.ok(density.includes(`<title>${TOOL_DENSITY_TITLE}</title>`));

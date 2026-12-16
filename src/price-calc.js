@@ -252,11 +252,11 @@ export function pricePlainText(result, toolName) {
   if (result.successFormula && result.lineItems) lines.push(result.successFormula);
   lines.push(`Markup: ${result.markup.price}`);
   lines.push(`Price = cost × (1 + markup% / 100). ${result.markup.formula}`);
-  lines.push(`Price minus cost: ${result.markup.profit}`);
+  lines.push(`Markup price minus cost: ${result.markup.profit}`);
   lines.push(`Share of the price: ${result.markup.profitSharePercent}%`);
   lines.push(`Margin: ${result.margin.price}`);
   lines.push(`Price = cost ÷ (1 − margin% / 100). ${result.margin.formula}`);
-  lines.push(`Price minus cost: ${result.margin.profit}`);
+  lines.push(`Margin price minus cost: ${result.margin.profit}`);
   lines.push(`Share of the price: ${result.margin.profitSharePercent}%`);
   if (result.markup.feeCents != null) {
     lines.push(`Fee (this percent of the price), markup: ${result.markup.fee}`);

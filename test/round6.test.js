@@ -3,7 +3,8 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { calculate, formatMoney, parseElectricity, parseLooseNumber, parsePower, plainText } from "../src/calc.js";
+import { calculate, displayQuantity, formatMoney, parseElectricity, parseLooseNumber, parsePower, plainText, quantityNote } from "../src/calc.js";
+import { findLongQuantities } from "../gate-checks-proposed/long-decimal-quantity.mjs";
 import { TOOL_HOME, TOOL_SYNONYM } from "../src/copy.js";
 import { densityPlainText } from "../src/density.js";
 import { pricePlainText, sellingPrices } from "../src/price-calc.js";
@@ -177,6 +178,99 @@ test("item 2 converted weights stay within 3 decimals and the money is unchanged
   assert.equal(formatMoney(result.priceCents, "USD"), "$18.21");
   assert.equal(/\d+\.\d{4,}\s?(g|kg|oz|lb)/.test(result.readAs), false, result.readAs);
   assert.match(result.readAs, /142\.0 g/);
+});
+
+test("item 1 footer and home links use the nav names", async () => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "names-"));
+  await buildSite({ outDir, siteUrl: "https://calc.example" });
+  const home = await readFile(path.join(outDir, "index.html"), "utf8");
+  const examples = await readFile(path.join(outDir, "3d-printing-cost-calculator", "index.html"), "utf8");
+  const price = await readFile(path.join(outDir, "3d-printing-price-calculator", "index.html"), "utf8");
+  const density = await readFile(path.join(outDir, "filament-density-chart", "index.html"), "utf8");
+  assert.match(home, /href="\/3d-printing-cost-calculator\/">3D Printing Cost Examples</);
+  assert.match(examples, /href="\/3d-printing-price-calculator\/">3D Printing Price Calculator</);
+  assert.equal(examples.includes(">Turn a cost into a selling price<"), false);
+  assert.match(price, /href="\/">3D Print Cost Calculator</);
+  assert.match(price, /href="\/filament-density-chart\/">Filament Density Chart</);
+  assert.match(density, /href="\/">3D Print Cost Calculator</);
+  assert.match(density, /href="\/3d-printing-price-calculator\/">3D Printing Price Calculator</);
+});
+
+test("item 3 US resin errors use only US units", () => {
+  const resin = calculate(exampleA({
+    mode: "resin",
+    usageAmount: "abc",
+    usageUnit: "floz",
+    packageUnit: "floz",
+    shown: null,
+  }));
+  const text = resin.errors.join(" ");
+  assert.match(text, /1\.3 fl oz or 0\.25 gal/);
+  assert.equal(/\b(g|kg|ml|L)\b/.test(text), false, text);
+  const huge = calculate(exampleA({
+    mode: "resin",
+    usageAmount: "999999",
+    usageUnit: "floz",
+    packageUnit: "gal",
+    shown: null,
+  }));
+  const hugeText = huge.errors.join(" ");
+  assert.match(hugeText, /fl oz|gal/);
+  assert.equal(/\b(g|kg|ml|L)\b/.test(hugeText), false, hugeText);
+  const metric = calculate(exampleA({
+    mode: "resin",
+    usageAmount: "abc",
+    usageUnit: "ml",
+    packageUnit: "ml",
+    shown: null,
+  }));
+  assert.match(metric.errors.join(" "), /38\.5 ml or 1 L/);
+});
+
+test("item 4 Read as uses the parsed amount, and item 5 groups that money", () => {
+  assert.equal(displayQuantity("１２", "weight", "oz"), "12 oz");
+  assert.equal(displayQuantity("120 g", "weight", "oz"), "120 g");
+  assert.equal(quantityNote("120 g", "weight", "oz").note, "Read as 120 g");
+  assert.equal(quantityNote("120 g", "weight", "oz").note.includes("g oz"), false);
+  const big = calculate(exampleA({ materialPrice: "99999999" }));
+  assert.match(big.readAs, /Spool price \$99,999,999/);
+  assert.equal(big.readAs.includes("$99999999"), false);
+});
+
+test("item 11 price copy uses the on-screen row names", () => {
+  const priced = sellingPrices({
+    source: "known",
+    knownCost: "7.11",
+    currency: "USD",
+    markupPercent: "50",
+    marginPercent: "40",
+    quantity: "1",
+    feePercent: "",
+  });
+  const copy = pricePlainText(priced, "3D Printing Price Calculator");
+  assert.match(copy, /Markup price minus cost: \$3\.56/);
+  assert.match(copy, /Margin price minus cost: \$4\.74/);
+  assert.equal(copy.includes("Price minus cost:"), false);
+});
+
+test("item 12 currency menu does not say NT$", async () => {
+  for (const file of ["src/page.html", "src/price.html"]) {
+    const html = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.equal(html.includes("NT$"), false, file);
+    assert.match(html, /TWD \(Taiwan dollar\)/);
+  }
+  assert.equal(formatMoney(711, "TWD"), "NT$7.11");
+});
+
+test("long decimal check ignores rates such as oz/in³", () => {
+  assert.deepEqual(findLongQuantities("2.4 in³ × 0.716765 oz/in³ = 2.791 in³"), []);
+  assert.deepEqual(findLongQuantities("Density 1.240000 g/cm³"), []);
+  assert.deepEqual(findLongQuantities("Print weight 142.031111 g"), [
+    "quantity 142.031111 g has more than 3 decimal places",
+  ]);
+  assert.deepEqual(findLongQuantities("Bottle 1.30211 fl oz"), [
+    "quantity 1.30211 fl oz has more than 3 decimal places",
+  ]);
 });
 
 test("item 3 US empty amount names ounces, metric names grams", () => {

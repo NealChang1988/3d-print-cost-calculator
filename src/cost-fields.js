@@ -1,3 +1,4 @@
+import { displayQuantity } from "./calc.js";
 import { materialLabels, howMaterial, slicerHint } from "./copy.js";
 import { clearStamp, ensureStamp, fillSelect, onUnitChanged, putAmount, readStamped, stamp, switchSystem } from "./fields.js";
 import { GRAMS_PER_LB, GRAMS_PER_OZ, ML_PER_FL_OZ, ML_PER_GAL, UNIT_LABELS, UNIT_SETS, baseUnit, formatQty, fromBase, toBase } from "./units.js";
@@ -112,19 +113,16 @@ export function shownAmounts() {
   if (!$("usage-unit") || !$("package-unit")) return null;
   const useUnit = $("usage-unit").value;
   const packUnit = $("package-unit").value;
-  const useLabel = UNIT_LABELS[useUnit] || useUnit;
-  const packLabel = UNIT_LABELS[packUnit] || packUnit;
-  const usage = $("usage-amount").value.trim();
-  const pack = $("package-amount").value.trim();
-  const waste = $("waste-amount").value.trim();
-  const usageText = usage ? `${usage} ${useLabel}` : "";
-  const wasteText = waste ? `${waste} ${useLabel}` : "";
+  const measure = modeOf() === "resin" ? "volume" : "weight";
+  const usageText = displayQuantity($("usage-amount").value, measure, useUnit);
+  const packText = displayQuantity($("package-amount").value, measure, packUnit);
+  const wasteText = displayQuantity($("waste-amount").value, measure, useUnit);
   const per = US_PER[useUnit];
   return {
     usage: usageText,
-    pack: pack ? `${pack} ${packLabel}` : "",
+    pack: packText,
     waste: wasteText,
-    used: usage && waste ? `${usageText} + ${wasteText}` : usageText,
+    used: usageText && wasteText ? `${usageText} + ${wasteText}` : usageText,
     per: per ? per[0] : "",
     perFactor: per ? per[1] : 0,
   };
