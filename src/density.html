@@ -23,6 +23,18 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="/styles.css">
+  <script>
+    document.addEventListener("click", function (event) {
+      var el = event.target && event.target.closest ? event.target.closest("#units-us, #units-metric") : null;
+      if (!el) return;
+      var next = el.id === "units-metric" ? "metric" : "us";
+      window.__earlyUnit = next;
+      var us = document.getElementById("units-us");
+      var metric = document.getElementById("units-metric");
+      if (us) us.setAttribute("aria-pressed", next === "us" ? "true" : "false");
+      if (metric) metric.setAttribute("aria-pressed", next === "metric" ? "true" : "false");
+    }, true);
+  </script>
 </head>
 <body>
   <header>
@@ -43,13 +55,6 @@
             <button type="button" id="units-us" aria-pressed="true">US</button>
             <button type="button" id="units-metric" aria-pressed="false">Metric</button>
           </div>
-          <script>
-            document.addEventListener("click", function (event) {
-              var el = event.target && event.target.closest ? event.target.closest("#units-us, #units-metric") : null;
-              if (!el) return;
-              window.__earlyUnit = el.id === "units-metric" ? "metric" : "us";
-            }, true);
-          </script>
           <div class="save-row">
             <p class="save-note" id="save-note">Your settings are saved on this device, so you do not have to type them again next time.</p>
             <button type="button" id="reset-defaults">Reset defaults</button>

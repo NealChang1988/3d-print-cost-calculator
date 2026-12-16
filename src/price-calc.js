@@ -257,17 +257,17 @@ export function pricePlainText(result, toolName) {
   lines.push(`Margin price minus cost: ${result.margin.profit}`);
   lines.push(`Share of the price: ${result.margin.profitSharePercent}%`);
   if (result.markup.feeCents != null) {
-    lines.push(`Fee (this percent of the price), markup: ${result.markup.fee}`);
+    lines.push(`Markup fee (this percent of the price): ${result.markup.fee}`);
     lines.push(result.markup.feeFormula);
-    lines.push(`What is left after subtracting that amount: ${result.markup.left}`);
+    lines.push(`Markup: what is left after subtracting that amount: ${result.markup.left}`);
     lines.push(result.markup.leftFormula);
-    lines.push(`What is left minus cost: ${result.markup.leftMinusCost}`);
+    lines.push(`Markup: what is left minus cost: ${result.markup.leftMinusCost}`);
     lines.push(result.markup.leftMinusCostFormula);
-    lines.push(`Fee (this percent of the price), margin: ${result.margin.fee}`);
+    lines.push(`Margin fee (this percent of the price): ${result.margin.fee}`);
     lines.push(result.margin.feeFormula);
-    lines.push(`What is left after subtracting that amount: ${result.margin.left}`);
+    lines.push(`Margin: what is left after subtracting that amount: ${result.margin.left}`);
     lines.push(result.margin.leftFormula);
-    lines.push(`What is left minus cost: ${result.margin.leftMinusCost}`);
+    lines.push(`Margin: what is left minus cost: ${result.margin.leftMinusCost}`);
     lines.push(result.margin.leftMinusCostFormula);
   }
   if (result.quantity > 1 && result.totals) {
