@@ -83,6 +83,9 @@ test("every page loads GA4 G-P8KFYX2TZ5 from analytics.js", async () => {
   assert.match(analytics, /window\.dataLayer = window\.dataLayer \|\| \[\]/);
   assert.match(analytics, /function gtag\(\)/);
   assert.match(analytics, /window\.trackEvent/);
+  assert.match(analytics, /site_language: "en"/);
+  assert.equal(/(^|[^_])language: "en"/.test(analytics), false);
+  assert.match(analytics, /page_referrer/);
   const privacy = await readFile(path.join(outDir, "privacy", "index.html"), "utf8");
   assert.match(privacy, /Google Analytics 4/);
   assert.match(privacy, /anonymous usage analytics/);
@@ -117,6 +120,7 @@ test("CSP allows GA4 and Cloudflare analytics without unsafe-inline", async () =
   assert.match(csp, /script-src[^;]*googletagmanager\.com/);
   assert.match(csp, /connect-src[^;]*google-analytics\.com/);
   assert.equal(page.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(page.headers.get("Referrer-Policy"), "strict-origin");
   assert.equal(await page.text(), "<p>ok</p>");
 });
 

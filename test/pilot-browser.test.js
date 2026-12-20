@@ -147,11 +147,11 @@ function dataLayerEvents(raw) {
 function assertSafeEvent(event, name, toolPage) {
   assert.equal(event.name, name);
   assert.equal(event.params.tool_page, toolPage);
-  assert.equal(event.params.language, "en");
+  assert.equal(event.params.site_language, "en");
   const blob = JSON.stringify(event.params);
   assert.equal(/@|mailto:|\d+\.\d+/.test(blob), false, blob);
   for (const key of Object.keys(event.params)) {
-    assert.equal(["tool_page", "language", "unit_system", "method", "mode", "example_id", "selection_type"].includes(key), true, key);
+    assert.equal(["tool_page", "site_language", "unit_system", "method", "mode", "example_id", "selection_type"].includes(key), true, key);
   }
 }
 
@@ -279,14 +279,152 @@ test("preview pages send GA4, keep CSP clean, fire tool events, and keep default
     await goto(tab.client, `${origin}/filament-density-chart/`);
     const densityDefaults = await evaluate(tab.client, `document.getElementById("result-body").innerText`);
     assert.match(densityDefaults, /0\.875/);
+    await evaluate(tab.client, `document.querySelector('tr[data-density-id]:not(.is-selected)').click()`);
+    events = dataLayerEvents(await evaluate(tab.client, "(window.dataLayer || []).map((entry) => Array.from(entry))"));
+    assert.equal(events.filter((event) => event.name === "select_material_density" && event.params.selection_type === "preset").length, 1);
     await evaluate(tab.client, `document.querySelector('input[name="density-row"]:not(:checked)').click()`);
+    events = dataLayerEvents(await evaluate(tab.client, "(window.dataLayer || []).map((entry) => Array.from(entry))"));
+    assert.equal(events.filter((event) => event.name === "select_material_density" && event.params.selection_type === "preset").length, 2);
     await evaluate(tab.client, `document.getElementById("source-custom").click()`);
     events = dataLayerEvents(await evaluate(tab.client, "(window.dataLayer || []).map((entry) => Array.from(entry))"));
-    assert.equal(events.some((event) => event.name === "select_material_density" && event.params.selection_type === "preset"), true);
-    assert.equal(events.some((event) => event.name === "select_material_density" && event.params.selection_type === "custom"), true);
+    assert.equal(events.filter((event) => event.name === "select_material_density" && event.params.selection_type === "custom").length, 1);
 
     const jsonLd = await evaluate(tab.client, `[...document.querySelectorAll('script[type="application/ld+json"]')].map((node) => JSON.parse(node.textContent)["@type"])`);
     assert.deepEqual(jsonLd, ["WebApplication", "BreadcrumbList", "FAQPage"]);
+
+    tab.ws.close();
+  } finally {
+    try { chrome.kill("SIGKILL"); } catch { /* already exited */ }
+    server.close();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await rm(outDir, { recursive: true, force: true }).catch(() => {});
+    await rm(profile, { recursive: true, force: true }).catch(() => {});
+  }
+});
+
+function collectFields(url, postData) {
+  const fields = [];
+  const pushParams = (params) => {
+    for (const key of ["dl", "dr", "en", "ep.site_language"]) {
+      if (params.has(key)) fields.push([key, params.get(key)]);
+    }
+  };
+  try {
+    pushParams(new URL(url).searchParams);
+  } catch { /* ignore malformed collect urls */ }
+  if (postData) {
+    for (const line of String(postData).split(/\r?\n/)) {
+      if (line) pushParams(new URLSearchParams(line));
+    }
+  }
+  return fields;
+}
+
+function assertCleanCollect(hit, secrets) {
+  const fields = collectFields(hit.url, hit.postData);
+  const blob = `${hit.url}\n${hit.postData || ""}`;
+  for (const secret of secrets) {
+    assert.equal(blob.includes(secret), false, `collect leaked ${secret}: ${blob}`);
+  }
+  for (const [key, value] of fields) {
+    if (key !== "dl" && key !== "dr") continue;
+    assert.equal(value.includes("?"), false, `${key} has query: ${value}`);
+    assert.equal(value.includes("#"), false, `${key} has hash: ${value}`);
+    for (const secret of secrets) {
+      assert.equal(String(value).includes(secret), false, `${key} leaked ${secret}: ${value}`);
+    }
+  }
+}
+
+test("GA4 collect strips result-link queries from dl and dr", { timeout: 180000 }, async () => {
+  assert.ok(CHROME, "Chrome is required");
+  const outDir = await mkdtemp(path.join(tmpdir(), "3dprint-pilot-collect-"));
+  const profile = await mkdtemp(path.join(tmpdir(), "3dprint-chrome-collect-"));
+  await buildSite({ outDir, siteUrl: "https://3dprintcosting.com" });
+  const server = await serve(outDir);
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const debugPort = 9700 + Math.floor(Math.random() * 80);
+  const chrome = spawn(CHROME, [
+    "--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu",
+    `--remote-debugging-port=${debugPort}`, "--remote-allow-origins=*", `--user-data-dir=${profile}`, "about:blank",
+  ], { stdio: "ignore" });
+  const hits = [];
+  const pendingPost = [];
+  try {
+    for (let i = 0; i < 50; i += 1) {
+      try {
+        if ((await fetch(`http://127.0.0.1:${debugPort}/json/version`)).ok) break;
+      } catch { /* starting */ }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const tab = await openPage(debugPort);
+    tab.client.on((message) => {
+      if (message.method !== "Network.requestWillBeSent") return;
+      const url = message.params.request.url;
+      if (!/\/g\/collect(?:\?|$)/.test(url)) return;
+      const hit = {
+        url,
+        postData: message.params.request.postData || "",
+        requestId: message.params.requestId,
+        hasPostData: Boolean(message.params.request.hasPostData),
+      };
+      hits.push(hit);
+      if (hit.hasPostData && !hit.postData) pendingPost.push(hit);
+    });
+
+    const secrets = ["22.99", "3.083", "QuoteLeakName", "sys=us", "part=QuoteLeakName"];
+    const resultUrl = `${origin}/?sys=us&mode=filament&cur=USD&price=22.99&pkg=2.205&use=3.083&time=5h+23m&part=QuoteLeakName#keep`;
+    await goto(tab.client, resultUrl);
+    for (let i = 0; i < 40; i += 1) {
+      const ready = await evaluate(tab.client, "typeof window.gtag === 'function' && (window.dataLayer || []).length > 0");
+      if (ready) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    await evaluate(tab.client, `window.trackEvent("copy_quote_summary")`);
+    for (let i = 0; i < 40; i += 1) {
+      if (hits.some((hit) => `${hit.url}\n${hit.postData}`.includes("en=copy_quote_summary"))) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    await evaluate(tab.client, `document.querySelector('nav[aria-label="Tools"] a[href="/3d-printing-price-calculator/"]').click()`);
+    for (let i = 0; i < 50; i += 1) {
+      const ready = await evaluate(tab.client, "document.readyState === 'complete' && location.pathname === '/3d-printing-price-calculator/'");
+      if (ready) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    await evaluate(tab.client, `window.trackEvent("reset_defaults")`);
+    for (let i = 0; i < 40; i += 1) {
+      if (hits.some((hit) => `${hit.url}\n${hit.postData}`.includes("en=reset_defaults"))) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+
+    for (const hit of hits) {
+      if (hit.postData) continue;
+      try {
+        const body = await tab.client.send("Network.getRequestPostData", { requestId: hit.requestId });
+        hit.postData = body.postData || "";
+      } catch { /* request may already be gone */ }
+    }
+
+    assert.equal(hits.length > 0, true, "expected GA4 collect requests");
+    const events = hits.flatMap((hit) => collectFields(hit.url, hit.postData).filter(([key]) => key === "en").map(([, value]) => value));
+    assert.equal(events.includes("page_view"), true, JSON.stringify(events));
+    assert.equal(events.includes("copy_quote_summary"), true, JSON.stringify(events));
+    assert.equal(events.includes("reset_defaults"), true, JSON.stringify(events));
+    const languageHits = hits.flatMap((hit) => collectFields(hit.url, hit.postData).filter(([key]) => key === "ep.site_language").map(([, value]) => value));
+    assert.equal(languageHits.includes("en"), true, hits.map((hit) => hit.url + "\n" + hit.postData).join("\n---\n"));
+
+    const referrer = await evaluate(tab.client, "document.referrer");
+    assert.equal(String(referrer).includes("?"), false, referrer);
+    assert.equal(String(referrer).includes("QuoteLeakName"), false, referrer);
+    assert.equal(String(referrer).includes("22.99"), false, referrer);
+
+    for (const hit of hits) assertCleanCollect(hit, secrets);
+    const dlValues = hits.flatMap((hit) => collectFields(hit.url, hit.postData).filter(([key]) => key === "dl").map(([, value]) => value));
+    assert.equal(dlValues.length > 0, true, "expected dl on collect hits");
+    for (const value of dlValues) {
+      assert.equal(value.includes("?"), false, value);
+      assert.match(value, /^http:\/\/127\.0\.0\.1:\d+\/(3d-printing-price-calculator\/)?$/);
+    }
 
     tab.ws.close();
   } finally {

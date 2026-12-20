@@ -405,12 +405,20 @@ function onEdit(event) {
   recalc();
   saveNow();
   if (target.name === "density-source") {
-    track("select_material_density", { selection_type: $("source-custom").checked ? "custom" : "preset" });
-  } else if (target.name === "density-row") {
-    track("select_material_density", { selection_type: "preset" });
-  } else {
+    trackDensitySelection($("source-custom").checked ? "custom" : "preset");
+  } else if (target.name !== "density-row") {
     trackInputChange();
   }
+}
+
+let densityEventLocked = false;
+function trackDensitySelection(selectionType) {
+  if (densityEventLocked) return;
+  densityEventLocked = true;
+  track("select_material_density", { selection_type: selectionType });
+  setTimeout(() => {
+    densityEventLocked = false;
+  }, 0);
 }
 
 function setSystem(next) {
@@ -490,9 +498,7 @@ $("density-table").addEventListener("click", (event) => {
   showingSample = false;
   recalc();
   saveNow();
-  if (event.target.name !== "density-row") {
-    track("select_material_density", { selection_type: "preset" });
-  }
+  trackDensitySelection("preset");
 });
 $("density-table").addEventListener("change", (event) => {
   if (event.target.name !== "density-row") return;
@@ -500,7 +506,7 @@ $("density-table").addEventListener("change", (event) => {
   applySource();
   recalc();
   saveNow();
-  track("select_material_density", { selection_type: "preset" });
+  trackDensitySelection("preset");
 });
 
 $("units-us").addEventListener("click", () => setSystem("us"));
