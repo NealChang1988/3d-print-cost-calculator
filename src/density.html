@@ -23,18 +23,10 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="stylesheet" href="/styles.css">
-  <script>
-    document.addEventListener("click", function (event) {
-      var el = event.target && event.target.closest ? event.target.closest("#units-us, #units-metric") : null;
-      if (!el) return;
-      var next = el.id === "units-metric" ? "metric" : "us";
-      window.__earlyUnit = next;
-      var us = document.getElementById("units-us");
-      var metric = document.getElementById("units-metric");
-      if (us) us.setAttribute("aria-pressed", next === "us" ? "true" : "false");
-      if (metric) metric.setAttribute("aria-pressed", next === "metric" ? "true" : "false");
-    }, true);
-  </script>
+  <script src="/early-units.js"></script>
+  <script src="/analytics.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-P8KFYX2TZ5"></script>
+  <!--JSONLD-->
 </head>
 <body>
   <header>

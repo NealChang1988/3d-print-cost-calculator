@@ -14,23 +14,49 @@ export function resultUrl(query) {
   return url.href;
 }
 
+export function track(name, params) {
+  const fn = /** @type {any} */ (window).trackEvent;
+  if (typeof fn === "function") fn(name, params);
+}
+
+let inputTimer = 0;
+export function trackInputChange(mode) {
+  window.clearTimeout(inputTimer);
+  inputTimer = window.setTimeout(() => {
+    track("calculator_input_change", mode ? { mode } : undefined);
+  }, 1300);
+}
+
 export function wireRecommend(title) {
   const plain = canonicalUrl();
   const email = /** @type {HTMLAnchorElement | null} */ (document.getElementById("share-email"));
   const reddit = /** @type {HTMLAnchorElement | null} */ (document.getElementById("share-reddit"));
   const x = /** @type {HTMLAnchorElement | null} */ (document.getElementById("share-x"));
-  if (email) email.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(plain)}`;
+  if (email) {
+    email.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(plain)}`;
+    email.addEventListener("click", () => track("share_tool", { method: "email" }));
+  }
   if (reddit) {
     reddit.href = `https://www.reddit.com/submit?url=${encodeURIComponent(plain)}&title=${encodeURIComponent(title)}`;
+    reddit.addEventListener("click", () => track("share_tool", { method: "reddit" }));
   }
   if (x) {
     x.href = `https://x.com/intent/post?url=${encodeURIComponent(plain)}&text=${encodeURIComponent(title)}`;
+    x.addEventListener("click", () => track("share_tool", { method: "x" }));
   }
   const phone = document.getElementById("share-phone");
   if (phone && typeof navigator.share === "function") {
     phone.hidden = false;
     phone.addEventListener("click", () => {
+      track("share_tool", { method: "native_share" });
       navigator.share({ title, url: plain }).catch(() => {});
+    });
+  }
+  const copyUrl = document.getElementById("share-copy-url");
+  if (copyUrl) {
+    copyUrl.addEventListener("click", () => {
+      track("share_tool", { method: "copy_tool_url" });
+      copyText(plain).catch(() => {});
     });
   }
 }

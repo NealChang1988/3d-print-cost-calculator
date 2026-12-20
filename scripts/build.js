@@ -86,6 +86,90 @@ export function beaconTag(token) {
   return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${value}"}'></script>\n`;
 }
 
+const GA_MEASUREMENT_ID = "G-P8KFYX2TZ5";
+
+function analyticsHead() {
+  return `<script src="/early-units.js"></script>
+  <script src="/analytics.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}"></script>`;
+}
+
+function decodeEntities(text) {
+  return String(text)
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+function visibleText(html) {
+  return decodeEntities(String(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+}
+
+export function faqItemsFromHtml(html) {
+  const match = String(html).match(/<section class="faq"[^>]*>[\s\S]*?<\/section>/);
+  if (!match) return [];
+  const items = [];
+  const parts = match[0].split(/<h3>/).slice(1);
+  for (const part of parts) {
+    const end = part.indexOf("</h3>");
+    if (end < 0) continue;
+    const question = visibleText(part.slice(0, end));
+    const rest = part.slice(end + 5);
+    const answer = visibleText(rest.split(/<\/section>/)[0]);
+    if (question && answer) items.push({ question, answer });
+  }
+  return items;
+}
+
+function jsonLdScript(data) {
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
+export function toolJsonLd({ origin, path: pagePath, name, breadcrumbName, description, html }) {
+  const url = `${origin}${pagePath}`;
+  const crumbs = pagePath === "/"
+    ? [{ "@type": "ListItem", position: 1, name: breadcrumbName, item: url }]
+    : [
+      { "@type": "ListItem", position: 1, name: TOOL_HOME, item: `${origin}/` },
+      { "@type": "ListItem", position: 2, name: breadcrumbName, item: url },
+    ];
+  /** @type {any[]} */
+  const blocks = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name,
+      url,
+      description,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any",
+      inLanguage: "en",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs,
+    },
+  ];
+  const faq = faqItemsFromHtml(html);
+  if (faq.length) {
+    blocks.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faq.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    });
+  }
+  return blocks.map(jsonLdScript).join("\n  ");
+}
+
 function recommendHtml(title, canonical) {
   const subject = encodeURIComponent(title);
   const url = encodeURIComponent(canonical);
@@ -96,6 +180,7 @@ function recommendHtml(title, canonical) {
       <a class="button" id="share-reddit" target="_blank" rel="noopener noreferrer" href="https://www.reddit.com/submit?url=${url}&amp;title=${subject}">Reddit</a>
       <a class="button" id="share-x" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/post?url=${url}&amp;text=${subject}">X</a>
       <button type="button" id="share-phone" hidden>Share from phone</button>
+      <button type="button" id="share-copy-url">Copy tool link</button>
     </div>
   </section>`;
 }
@@ -249,6 +334,7 @@ export async function buildSite(options = {}) {
       otherName: TOOL_SYNONYM,
       image: `${origin}/og.png`,
       homeJump: `<p class="also"><a href="/3d-printing-cost-calculator/">${esc(TOOL_SYNONYM)}</a></p>`,
+      breadcrumbName: TOOL_HOME,
     },
     {
       file: "3d-printing-cost-calculator/index.html",
@@ -262,6 +348,7 @@ export async function buildSite(options = {}) {
       otherName: TOOL_HOME,
       image: `${origin}/og-printing-cost.png`,
       homeJump: "",
+      breadcrumbName: TOOL_SYNONYM,
     },
   ];
   for (const page of pages) {
@@ -278,6 +365,14 @@ export async function buildSite(options = {}) {
       OG_IMAGE: page.image,
     });
     html = chooseTail(html, page.kind, recommend).replace("<!--BEACON-->", beacon);
+    html = html.replace("<!--JSONLD-->", toolJsonLd({
+      origin,
+      path: page.self,
+      name: page.title,
+      breadcrumbName: page.breadcrumbName,
+      description: page.description,
+      html,
+    }));
     if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
     await writeFile(path.join(outDir, page.file), html);
   }
@@ -291,6 +386,7 @@ export async function buildSite(options = {}) {
       lede: PRICE_LEDE,
       self: "/3d-printing-price-calculator/",
       image: `${origin}/og-price.png`,
+      breadcrumbName: TOOL_PRICE,
     },
     {
       file: "filament-density-chart/index.html",
@@ -300,6 +396,7 @@ export async function buildSite(options = {}) {
       lede: DENSITY_LEDE,
       self: "/filament-density-chart/",
       image: `${origin}/og-density.png`,
+      breadcrumbName: TOOL_DENSITY,
     },
   ];
   for (const page of extraPages) {
@@ -314,6 +411,14 @@ export async function buildSite(options = {}) {
       OG_IMAGE: page.image,
     });
     html = html.replace("<!--DENSITY_ROWS-->", densityRowsHtml()).replace("<!--BEACON-->", beacon);
+    html = html.replace("<!--JSONLD-->", toolJsonLd({
+      origin,
+      path: page.self,
+      name: page.title,
+      breadcrumbName: page.breadcrumbName,
+      description: page.description,
+      html,
+    }));
     if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
     await writeFile(path.join(outDir, page.file), html);
   }
@@ -321,7 +426,7 @@ export async function buildSite(options = {}) {
   for (const file of [
     "app.js", "calc.js", "copy.js", "examples.js", "styles.css", "price-calc.js", "price-app.js",
     "density.js", "density-app.js", "units.js", "store.js", "params.js", "fields.js", "ui.js",
-    "sample.js", "cost-fields.js",
+    "sample.js", "cost-fields.js", "analytics.js", "early-units.js",
   ]) {
     await cp(path.join(root, "src", file), path.join(outDir, file));
   }
@@ -407,6 +512,7 @@ export async function buildSite(options = {}) {
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0d5c56">
   <link rel="stylesheet" href="/styles.css">
+  ${analyticsHead()}
   ${beacon}
 </head>
 <body>
@@ -432,6 +538,7 @@ export async function buildSite(options = {}) {
     <p>Settings you choose to keep, such as your last inputs and your unit system, are saved only in this browser on this device. You can remove them with Reset defaults, or by clearing this site's data in your browser.</p>
     <p>A result link carries the numbers only inside the link you copy yourself. Nothing is sent unless you share that link.</p>
     <p>Page visits may be counted anonymously with Cloudflare Web Analytics. That count does not include the numbers you type.</p>
+    <p>This site also uses Google Analytics 4 for anonymous usage analytics. Google Analytics 4 does not collect personal data, and the numbers you type stay in this browser.</p>
     <p>There is no account and no form. ${esc(PRIVACY)}</p>
     <p>The site does not show ads today, but may show Google AdSense ads in the future. Google and its partners may then use cookies or similar technology to show and measure ads. You can manage or opt out of personalized ads in <a href="https://adssettings.google.com/">Google's ad settings</a>. This page will be updated before ads appear.</p>
     <p>Questions: <a href="mailto:${esc(FEEDBACK_EMAIL)}">Send feedback</a>.</p>`,
