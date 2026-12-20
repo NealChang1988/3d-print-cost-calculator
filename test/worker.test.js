@@ -42,6 +42,7 @@ test("production does not add noindex", async () => {
     ASSETS: assets("<p>ok</p>"),
   });
   assert.equal(page.headers.get("X-Robots-Tag"), null);
+  assert.match(page.headers.get("Content-Security-Policy") || "", /default-src 'self'/);
   assert.equal(await page.text(), "<p>ok</p>");
 
   const robots = await handle(new Request("https://example.com/robots.txt"), {

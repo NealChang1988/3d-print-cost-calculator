@@ -10,7 +10,7 @@ import { buildQuery, hasResultParams, parseResultParams } from "./params.js";
 import { DENSITY_SAMPLE } from "./sample.js";
 import { clearStore, readStore, writeStore } from "./store.js";
 import { UNIT_LABELS, UNIT_SETS, formatQty, fromGrams, toCm3, toGrams } from "./units.js";
-import { copyText, resultUrl, setUnitPressed, showJobButtons, wireRecommend, withBusy } from "./ui.js";
+import { copyText, resultUrl, setUnitPressed, showJobButtons, track, trackInputChange, wireRecommend, withBusy } from "./ui.js";
 
 /** @param {string} id @returns {any} */
 const $ = (id) => document.getElementById(id);
@@ -404,6 +404,13 @@ function onEdit(event) {
   showJobButtons({ sample: false, empty: false });
   recalc();
   saveNow();
+  if (target.name === "density-source") {
+    track("select_material_density", { selection_type: $("source-custom").checked ? "custom" : "preset" });
+  } else if (target.name === "density-row") {
+    track("select_material_density", { selection_type: "preset" });
+  } else {
+    trackInputChange();
+  }
 }
 
 function setSystem(next) {
@@ -415,6 +422,7 @@ function setSystem(next) {
   paintUnits();
   recalc();
   saveNow();
+  track("unit_system_toggle", { unit_system: system === "metric" ? "metric" : "us" });
 }
 
 function clearJob() {
@@ -482,6 +490,9 @@ $("density-table").addEventListener("click", (event) => {
   showingSample = false;
   recalc();
   saveNow();
+  if (event.target.name !== "density-row") {
+    track("select_material_density", { selection_type: "preset" });
+  }
 });
 $("density-table").addEventListener("change", (event) => {
   if (event.target.name !== "density-row") return;
@@ -489,22 +500,26 @@ $("density-table").addEventListener("change", (event) => {
   applySource();
   recalc();
   saveNow();
+  track("select_material_density", { selection_type: "preset" });
 });
 
 $("units-us").addEventListener("click", () => setSystem("us"));
 $("units-metric").addEventListener("click", () => setSystem("metric"));
 $("clear-refill").addEventListener("click", () => {
   clearJob();
+  track("clear_inputs");
   withBusy($("clear-refill"), "Clearing…", async () => {});
 });
 $("load-sample").addEventListener("click", () => loadSample());
 $("reset-defaults").addEventListener("click", () => {
   resetDefaults();
+  track("reset_defaults");
   withBusy($("reset-defaults"), "Resetting…", async () => {});
 });
 
 $("copy-result").addEventListener("click", () => {
   if (!latest) return;
+  track("copy_quote_summary");
   const text = `${densityPlainText(latest, latestDetail, latestView)}\n${resultUrl(queryNow())}`;
   withBusy($("copy-result"), "Copying…", async () => {
     try {
@@ -521,6 +536,7 @@ $("copy-result").addEventListener("click", () => {
 
 $("copy-link").addEventListener("click", () => {
   if (!latest) return;
+  track("copy_result_link");
   withBusy($("copy-link"), "Copying…", async () => {
     try {
       await copyText(resultUrl(queryNow()));

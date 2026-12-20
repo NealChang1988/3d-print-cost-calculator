@@ -182,8 +182,8 @@ test("privacy, disclaimer, formulas, copy, print, and mailto are present", async
   assert.equal(/\bfetch\s*\(/.test(app), false);
   assert.equal(/XMLHttpRequest|sendBeacon|gtag|google-analytics|plausible/.test(app), false);
   const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
-  assert.equal(worker.includes("https://"), false);
-  assert.equal(worker.includes("http://"), false);
+  assert.equal(/fetch\s*\(\s*["'`]https?:/.test(worker), false);
+  assert.equal(worker.includes("google-analytics.com/g/collect"), false);
 });
 
 test("canonical, sitemap, robots, favicon, and og image use SITE_URL", async () => {

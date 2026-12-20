@@ -15,7 +15,7 @@ import { clearStamp, ensureStamp, onUnitChanged } from "./fields.js";
 import { parseResultParams, hasResultParams, buildQuery } from "./params.js";
 import { COST_SAMPLE } from "./sample.js";
 import { clearStore, readStore, writeStore } from "./store.js";
-import { copyText, resultUrl, setUnitPressed, showJobButtons, wireRecommend, withBusy } from "./ui.js";
+import { copyText, resultUrl, setUnitPressed, showJobButtons, track, trackInputChange, wireRecommend, withBusy } from "./ui.js";
 
 /** @param {string} id @returns {any} */
 const $ = (id) => document.getElementById(id);
@@ -366,6 +366,7 @@ function setSystem(next) {
   paintExamples();
   recalc();
   saveNow();
+  track("unit_system_toggle", { unit_system: system === "metric" ? "metric" : "us" });
 }
 
 function onEdit(event) {
@@ -398,6 +399,7 @@ function onEdit(event) {
   showJobButtons({ sample: false, empty: false });
   saveNow();
   recalc(target.id === "currency");
+  trackInputChange(currentMode === "resin" ? "resin" : "filament");
 }
 
 function loadExample(id) {
@@ -526,16 +528,19 @@ $("units-us").addEventListener("click", () => setSystem("us"));
 $("units-metric").addEventListener("click", () => setSystem("metric"));
 $("clear-refill").addEventListener("click", () => {
   clearJob();
+  track("clear_inputs");
   withBusy($("clear-refill"), "Clearing…", async () => {});
 });
 $("load-sample").addEventListener("click", () => loadSample());
 $("reset-defaults").addEventListener("click", () => {
   resetDefaults();
+  track("reset_defaults");
   withBusy($("reset-defaults"), "Resetting…", async () => {});
 });
 
 $("copy-result").addEventListener("click", () => {
   if (!latest) return;
+  track("copy_quote_summary");
   const text = quoteText();
   withBusy($("copy-result"), "Copying…", async () => {
     try {
@@ -552,6 +557,7 @@ $("copy-result").addEventListener("click", () => {
 
 $("copy-link").addEventListener("click", () => {
   if (!latest) return;
+  track("copy_result_link");
   const link = resultUrl(buildQuery(costQuery(system, currentMode, {
     method: $("method-margin").checked ? "margin" : "markup",
     pct: $("price-percent").value.trim(),
@@ -579,7 +585,9 @@ $("print-page").addEventListener("click", () => {
 
 for (const button of document.querySelectorAll(".load-example")) {
   button.addEventListener("click", () => {
-    loadExample(/** @type {HTMLElement} */ (button).dataset.example);
+    const exampleId = /** @type {HTMLElement} */ (button).dataset.example;
+    loadExample(exampleId);
+    if (exampleId) track("load_example", { example_id: exampleId });
     withBusy(button, "Loading…", async () => {});
   });
 }

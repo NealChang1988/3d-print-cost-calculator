@@ -15,7 +15,7 @@ import { buildQuery, hasResultParams, parseResultParams } from "./params.js";
 import { pricePlainText, sellingPrices } from "./price-calc.js";
 import { PRICE_SAMPLE } from "./sample.js";
 import { clearStore, readStore, writeStore } from "./store.js";
-import { copyText, resultUrl, setUnitPressed, showJobButtons, wireRecommend, withBusy } from "./ui.js";
+import { copyText, resultUrl, setUnitPressed, showJobButtons, track, trackInputChange, wireRecommend, withBusy } from "./ui.js";
 
 /** @param {string} id @returns {any} */
 const $ = (id) => document.getElementById(id);
@@ -466,6 +466,10 @@ function fillKnownFromCalculation() {
   if (cents) $("known-cost").value = (cents / 100).toFixed(2);
 }
 
+function priceMode() {
+  return $("source-calculate").checked ? "calculate_cost" : "known_cost";
+}
+
 function setSystem(next) {
   if (next === system) return;
   system = next;
@@ -474,6 +478,7 @@ function setSystem(next) {
   paintMode(currentMode, system);
   recalc();
   saveNow();
+  track("unit_system_toggle", { unit_system: system === "metric" ? "metric" : "us" });
 }
 
 function onEdit(event) {
@@ -506,6 +511,7 @@ function onEdit(event) {
   showJobButtons({ sample: false, empty: false });
   saveNow();
   recalc(target.id === "currency", event.type === "input");
+  trackInputChange(priceMode());
 }
 
 function priceBarHeight() {
@@ -619,16 +625,19 @@ $("units-us").addEventListener("click", () => setSystem("us"));
 $("units-metric").addEventListener("click", () => setSystem("metric"));
 $("clear-refill").addEventListener("click", () => {
   clearJob();
+  track("clear_inputs");
   withBusy($("clear-refill"), "Clearing…", async () => {});
 });
 $("load-sample").addEventListener("click", () => loadSample());
 $("reset-defaults").addEventListener("click", () => {
   resetDefaults();
+  track("reset_defaults");
   withBusy($("reset-defaults"), "Resetting…", async () => {});
 });
 
 $("copy-result").addEventListener("click", () => {
   if (!latest) return;
+  track("copy_quote_summary");
   const text = `${pricePlainText(latest, document.querySelector("h1").textContent.trim())}\n${resultLink()}`;
   withBusy($("copy-result"), "Copying…", async () => {
     try {
@@ -645,6 +654,7 @@ $("copy-result").addEventListener("click", () => {
 
 $("copy-link").addEventListener("click", () => {
   if (!latest) return;
+  track("copy_result_link");
   withBusy($("copy-link"), "Copying…", async () => {
     try {
       await copyText(resultLink());
