@@ -107,6 +107,8 @@
   gtag("js", new Date());
   gtag("config", MEASUREMENT_ID, {
     anonymize_ip: true,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
     send_page_view: true,
     page_location: pageLocation,
     page_path: location.pathname,

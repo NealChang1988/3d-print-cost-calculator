@@ -84,6 +84,8 @@ test("every page loads GA4 G-P8KFYX2TZ5 from analytics.js", async () => {
   assert.match(analytics, /function gtag\(\)/);
   assert.match(analytics, /window\.trackEvent/);
   assert.match(analytics, /site_language: "en"/);
+  assert.match(analytics, /allow_google_signals: false/);
+  assert.match(analytics, /allow_ad_personalization_signals: false/);
   assert.equal(/(^|[^_])language: "en"/.test(analytics), false);
   assert.match(analytics, /page_referrer/);
   const privacy = await readFile(path.join(outDir, "privacy", "index.html"), "utf8");
@@ -104,7 +106,9 @@ test("CSP allows GA4 and Cloudflare analytics without unsafe-inline", async () =
   assert.match(CONTENT_SECURITY_POLICY, /connect-src[^;]*https:\/\/www\.google-analytics\.com/);
   assert.match(CONTENT_SECURITY_POLICY, /connect-src[^;]*https:\/\/\*\.google-analytics\.com/);
   assert.match(CONTENT_SECURITY_POLICY, /connect-src[^;]*https:\/\/\*\.analytics\.google\.com/);
+  assert.match(CONTENT_SECURITY_POLICY, /connect-src[^;]*https:\/\/www\.google\.com/);
   assert.match(CONTENT_SECURITY_POLICY, /img-src[^;]*https:\/\/www\.google-analytics\.com/);
+  assert.match(CONTENT_SECURITY_POLICY, /img-src[^;]*https:\/\/www\.google\.com/);
   assert.equal(CONTENT_SECURITY_POLICY.includes("unsafe-inline"), false);
   assert.equal(CONTENT_SECURITY_POLICY.includes("unsafe-eval"), false);
 
@@ -119,6 +123,7 @@ test("CSP allows GA4 and Cloudflare analytics without unsafe-inline", async () =
   const csp = page.headers.get("Content-Security-Policy") || "";
   assert.match(csp, /script-src[^;]*googletagmanager\.com/);
   assert.match(csp, /connect-src[^;]*google-analytics\.com/);
+  assert.match(csp, /connect-src[^;]*https:\/\/www\.google\.com/);
   assert.equal(page.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(page.headers.get("Referrer-Policy"), "strict-origin");
   assert.equal(await page.text(), "<p>ok</p>");
