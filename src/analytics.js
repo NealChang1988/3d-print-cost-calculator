@@ -7,6 +7,12 @@
     window.dataLayer.push(arguments);
   }
   window.gtag = gtag;
+  gtag("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: "granted",
+  });
 
   function stripUrl(href) {
     if (!href) return "";

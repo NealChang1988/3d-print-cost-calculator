@@ -305,7 +305,7 @@ test("preview pages send GA4, keep CSP clean, fire tool events, and keep default
 function collectFields(url, postData) {
   const fields = [];
   const pushParams = (params) => {
-    for (const key of ["dl", "dr", "en", "ep.site_language"]) {
+    for (const key of ["dl", "dr", "en", "ep.site_language", "npa", "gcs"]) {
       if (params.has(key)) fields.push([key, params.get(key)]);
     }
   };
@@ -419,6 +419,13 @@ test("GA4 collect strips result-link queries from dl and dr", { timeout: 180000 
     assert.equal(String(referrer).includes("22.99"), false, referrer);
 
     for (const hit of hits) assertCleanCollect(hit, secrets);
+    for (const hit of hits) {
+      const fields = collectFields(hit.url, hit.postData);
+      const npa = fields.filter(([key]) => key === "npa").map(([, value]) => value);
+      const gcs = fields.filter(([key]) => key === "gcs").map(([, value]) => value);
+      assert.equal(npa.includes("1"), true, `expected npa=1: ${hit.url}\n${hit.postData}`);
+      assert.equal(gcs.includes("G101"), true, `expected gcs=G101: ${hit.url}\n${hit.postData}`);
+    }
     const dlValues = hits.flatMap((hit) => collectFields(hit.url, hit.postData).filter(([key]) => key === "dl").map(([, value]) => value));
     assert.equal(dlValues.length > 0, true, "expected dl on collect hits");
     for (const value of dlValues) {
