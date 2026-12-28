@@ -25,6 +25,24 @@ function showError(message) {
   $("stl-error").textContent = message || "";
 }
 
+function clearResults() {
+  current = null;
+  repaired = null;
+  $("stl-table").replaceChildren();
+  $("stl-status").textContent = "Load an STL or try the sample broken cube.";
+  $("stl-repair").disabled = true;
+  $("stl-download").disabled = true;
+  $("stl-cost").setAttribute("aria-disabled", "true");
+  $("stl-cost").href = "/";
+  viewer.setMesh(null);
+  hideProgress();
+}
+
+function failFile(message) {
+  clearResults();
+  showError(message);
+}
+
 function options() {
   return {
     unifyNormals: $("opt-normals").checked,
@@ -66,8 +84,7 @@ function ensureWorker() {
       return;
     }
     if (data.type === "error") {
-      hideProgress();
-      showError(data.message);
+      failFile(data.message);
       return;
     }
     if (data.type === "diagnosed") {
@@ -106,7 +123,7 @@ function loadBytes(name, bytes) {
   showError("");
   const problem = rejectStlFile({ name, size: bytes.length, bytes });
   if (problem) {
-    showError(problem);
+    failFile(problem);
     return;
   }
   setProgress(0.1, "Checking file");
@@ -118,7 +135,7 @@ async function onFile(file) {
   if (!file) return;
   const problem = rejectStlFile({ name: file.name, size: file.size });
   if (problem) {
-    showError(problem);
+    failFile(problem);
     return;
   }
   const buffer = await file.arrayBuffer();

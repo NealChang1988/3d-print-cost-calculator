@@ -132,6 +132,30 @@ test("Gridfinity rejects a grid above 8x8 and a height above 12U", () => {
   assert.match(tall.errors.join(" "), /12U/);
 });
 
+test("Gridfinity rejects decimal Grid X, Grid Y, and Height U instead of rounding", () => {
+  for (const patch of [{ gridX: "2.5" }, { gridY: 2.5 }, { heightU: "3.5" }]) {
+    const checked = validateGridfinity({ ...GRIDFINITY_DEFAULTS, ...patch });
+    assert.equal(checked.ok, false, JSON.stringify(patch));
+    assert.match(checked.errors.join(" "), /whole number/);
+  }
+  const whole = validateGridfinity({ ...GRIDFINITY_DEFAULTS, gridX: "2", gridY: "2", heightU: "3" });
+  assert.equal(whole.ok, true, whole.errors.join(" "));
+});
+
+test("Gridfinity guide copy matches the hollow stepped-feet volume and PLA weight", async () => {
+  const report = gridfinityReport({ ...GRIDFINITY_DEFAULTS });
+  assert.equal(report.volumeCm3.toFixed(2), "45.51");
+  assert.equal(report.weightG.toFixed(2), "56.43");
+  const outDir = await mkdtemp(path.join(tmpdir(), "3dprint-gf-copy-"));
+  await buildSite({ outDir, siteUrl: "https://calc.example" });
+  const html = await readFile(path.join(outDir, "gridfinity-generator", "index.html"), "utf8");
+  assert.match(html, /45\.51 cm³/);
+  assert.match(html, /56\.43 g/);
+  assert.equal(html.includes("23 cm³"), false);
+  assert.equal(html.includes("29 g"), false);
+  await rm(outDir, { recursive: true, force: true });
+});
+
 test("STL repair sample cube goes from 10 triangles and 4 open edges to a watertight 8 cm³ solid", () => {
   const sample = sampleBrokenCube();
   const before = diagnoseMesh(sample);
@@ -368,7 +392,28 @@ test("browser prefills the homepage and runs both maker tools at 375px", { timeo
     })`);
     assert.match(grid.h1, /Gridfinity Generator/);
     assert.match(grid.dims, /83\.5/);
+    assert.match(grid.volume, /45\.51/);
     assert.match(grid.href, /source=gridfinity/);
+    const decimal = await evaluate(client, `(() => {
+      const input = document.getElementById("gf-x");
+      input.value = "2.5";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      return {
+        error: document.getElementById("gf-error").textContent,
+        hidden: document.getElementById("gf-error").hidden,
+        stl: document.getElementById("gf-stl").disabled,
+        mf: document.getElementById("gf-3mf").disabled,
+      };
+    })()`);
+    assert.equal(decimal.hidden, false);
+    assert.match(decimal.error, /whole number/);
+    assert.equal(decimal.stl, true);
+    assert.equal(decimal.mf, true);
+    await evaluate(client, `(() => {
+      const input = document.getElementById("gf-x");
+      input.value = "2";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
     assert.ok(grid.canvas >= 260 && grid.canvas <= 320, JSON.stringify(grid));
     assert.ok(grid.scroll <= grid.client + 1, JSON.stringify(grid));
 
@@ -423,6 +468,29 @@ test("browser prefills the homepage and runs both maker tools at 375px", { timeo
     assert.match(repaired.href, /source=stlrepair/);
     assert.ok(repaired.canvas >= 260 && repaired.canvas <= 320, JSON.stringify(repaired));
     assert.ok(repaired.scroll <= repaired.client + 1, JSON.stringify(repaired));
+    await evaluate(client, `(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["not an stl"], "notes.txt", { type: "text/plain" }));
+      const input = document.getElementById("stl-file");
+      input.files = transfer.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    })()`);
+    const cleared = await evaluate(client, `({
+      error: document.getElementById("stl-error").textContent,
+      hidden: document.getElementById("stl-error").hidden,
+      table: document.getElementById("stl-table").innerText,
+      download: document.getElementById("stl-download").disabled,
+      repair: document.getElementById("stl-repair").disabled,
+      cost: document.getElementById("stl-cost").getAttribute("aria-disabled"),
+      status: document.getElementById("stl-status").textContent,
+    })`);
+    assert.equal(cleared.hidden, false);
+    assert.match(cleared.error, /stl/i);
+    assert.equal(cleared.table.trim(), "");
+    assert.equal(cleared.download, true);
+    assert.equal(cleared.repair, true);
+    assert.equal(cleared.cost, "true");
+    assert.match(cleared.status, /Load an STL/);
     ws.close();
   } finally {
     try { chrome.kill("SIGKILL"); } catch { /* already exited */ }

@@ -49,6 +49,12 @@ export function binHeightMm(heightU, lip) {
   return heightU * HEIGHT_UNIT + (lip ? STACK_LIP : 0);
 }
 
+function parseWhole(value) {
+  const text = String(value ?? "").trim();
+  if (!/^-?\d+$/.test(text)) return NaN;
+  return Number(text);
+}
+
 function clampInt(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return NaN;
@@ -58,16 +64,19 @@ function clampInt(value) {
 export function validateGridfinity(input) {
   const errors = [];
   const type = input.type === "baseplate" ? "baseplate" : "bin";
-  const gridX = clampInt(input.gridX);
-  const gridY = clampInt(input.gridY);
-  const heightU = clampInt(input.heightU);
+  const gridX = parseWhole(input.gridX);
+  const gridY = parseWhole(input.gridY);
+  const heightU = parseWhole(input.heightU);
   const wall = Number(input.wall);
   const divX = clampInt(input.divX ?? 0);
   const divY = clampInt(input.divY ?? 0);
-  if (!(gridX >= 1 && gridX <= 8)) errors.push("Grid X must be from 1 to 8.");
-  if (!(gridY >= 1 && gridY <= 8)) errors.push("Grid Y must be from 1 to 8.");
+  if (!Number.isFinite(gridX)) errors.push("Grid X must be a whole number.");
+  if (!Number.isFinite(gridY)) errors.push("Grid Y must be a whole number.");
+  if (type === "bin" && !Number.isFinite(heightU)) errors.push("Height U must be a whole number.");
+  if (Number.isFinite(gridX) && !(gridX >= 1 && gridX <= 8)) errors.push("Grid X must be from 1 to 8.");
+  if (Number.isFinite(gridY) && !(gridY >= 1 && gridY <= 8)) errors.push("Grid Y must be from 1 to 8.");
   if (gridX > 8 || gridY > 8) errors.push("The maximum grid is 8×8.");
-  if (type === "bin" && !(heightU >= 1 && heightU <= 12)) errors.push("Height must be from 1U to 12U.");
+  if (type === "bin" && Number.isFinite(heightU) && !(heightU >= 1 && heightU <= 12)) errors.push("Height must be from 1U to 12U.");
   if (type === "bin" && heightU > 12) errors.push("The maximum height is 12U.");
   if (!(wall >= 0.8 && wall <= 3.2)) errors.push("Wall thickness must be from 0.8 mm to 3.2 mm.");
   if (type === "bin" && !(divX >= 0 && divX <= 4)) errors.push("X dividers must be from 0 to 4.");
