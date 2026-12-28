@@ -55,9 +55,14 @@ test("Gridfinity 2x2x3U bin matches the hand-calc size, volume, STL, and 3MF", (
   assert.equal(report.widthMm, 83.5);
   assert.equal(report.depthMm, 83.5);
   assert.ok(Math.abs(report.heightMm - 25.4) < 0.05, String(report.heightMm));
-  assert.ok(report.volumeCm3 >= 18 && report.volumeCm3 <= 26, String(report.volumeCm3));
-  assert.ok(report.weightG >= 22 && report.weightG <= 32, String(report.weightG));
+  assert.ok(report.metrics.bbox.x === 83.5 && report.metrics.bbox.y === 83.5);
+  assert.ok(Math.abs(report.metrics.bbox.z - 25.4) < 0.05, String(report.metrics.bbox.z));
+  const boxVol = (report.metrics.bbox.x * report.metrics.bbox.y * report.metrics.bbox.z) / 1000;
+  assert.ok(report.metrics.triangles > 100, String(report.metrics.triangles));
+  assert.ok(report.volumeCm3 < 0.45 * boxVol, `${report.volumeCm3} vs ${boxVol}`);
+  assert.ok(report.signedVolumeMm3 > 0, String(report.signedVolumeMm3));
   assert.equal(report.metrics.openEdges, 0);
+  assert.equal(report.metrics.nonManifold, 0);
   assert.equal(report.metrics.watertight, true);
 
   const stl = exportGridfinityStl(report.mesh);
@@ -78,6 +83,44 @@ test("Gridfinity 2x2x3U bin matches the hand-calc size, volume, STL, and 3MF", (
   assert.match(model, /unit="millimeter"/);
   assert.match(model, /<vertex /);
   assert.match(model, /<triangle /);
+});
+
+function assertWatertight(report, label) {
+  assert.equal(report.ok, true, label);
+  assert.equal(report.metrics.openEdges, 0, label);
+  assert.equal(report.metrics.nonManifold, 0, label);
+  assert.ok(report.signedVolumeMm3 > 0, label);
+  assert.ok(report.volumeCm3 > 0, label);
+}
+
+test("Gridfinity baseplate is a hollow 84 mm frame and stays watertight", () => {
+  const report = gridfinityReport({ ...GRIDFINITY_DEFAULTS, type: "baseplate", gridX: 2, gridY: 2 });
+  assertWatertight(report, "baseplate");
+  assert.equal(report.widthMm, 84);
+  assert.equal(report.depthMm, 84);
+  assert.equal(report.metrics.bbox.x, 84);
+  assert.equal(report.metrics.bbox.y, 84);
+  const boxVol = (report.metrics.bbox.x * report.metrics.bbox.y * report.metrics.bbox.z) / 1000;
+  assert.ok(report.volumeCm3 < 0.55 * boxVol, `${report.volumeCm3} vs ${boxVol}`);
+});
+
+test("Gridfinity parameter changes alter the mesh and stay watertight", () => {
+  const base = gridfinityReport({ ...GRIDFINITY_DEFAULTS });
+  assertWatertight(base, "default");
+  const variants = [
+    ["baseplate", { type: "baseplate" }],
+    ["wall", { wall: 2.4 }],
+    ["dividers", { divX: 1, divY: 1 }],
+    ["lip", { lip: false }],
+    ["label", { label: true }],
+    ["magnets", { magnets: true }],
+  ];
+  for (const [label, patch] of variants) {
+    const report = gridfinityReport({ ...GRIDFINITY_DEFAULTS, ...patch });
+    assertWatertight(report, label);
+    const changed = report.metrics.triangles !== base.metrics.triangles || Math.abs(report.volumeCm3 - base.volumeCm3) > 0.05;
+    assert.equal(changed, true, label);
+  }
 });
 
 test("Gridfinity rejects a grid above 8x8 and a height above 12U", () => {

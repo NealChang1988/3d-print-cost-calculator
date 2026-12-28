@@ -16,8 +16,8 @@ function rotatePoint(x, y, z, yaw, pitch) {
 export function createViewer(canvas) {
   const ctx = canvas.getContext("2d");
   let mesh = null;
-  let yaw = 0.7;
-  let pitch = 0.55;
+  let yaw = 0.68;
+  let pitch = 0.96;
   let zoom = 1;
   let wireframe = false;
   let errorEdges = [];
@@ -25,6 +25,10 @@ export function createViewer(canvas) {
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
+  const light = (() => {
+    const len = Math.hypot(0.45, -0.35, 0.82);
+    return [0.45 / len, -0.35 / len, 0.82 / len];
+  })();
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -56,13 +60,24 @@ export function createViewer(canvas) {
     const cz = (minZ + maxZ) / 2;
     const span = Math.max(maxX - minX, maxY - minY, maxZ - minZ, 1);
     const rect = canvas.getBoundingClientRect();
-    const scale = (Math.min(rect.width, rect.height) * 0.72 * zoom) / span;
+    const scale = (Math.min(rect.width, rect.height) * 0.78 * zoom) / span;
     const pts = [];
+    const raw = [];
     for (let i = 0; i < pos.length; i += 3) {
-      const [x, y, z] = rotatePoint(pos[i] - cx, pos[i + 1] - cy, pos[i + 2] - cz, yaw, pitch);
-      pts.push([rect.width / 2 + x * scale, rect.height / 2 - z * scale, y]);
+      const rotated = rotatePoint(pos[i] - cx, pos[i + 1] - cy, pos[i + 2] - cz, yaw, pitch);
+      raw.push(rotated);
+      pts.push([rect.width / 2 + rotated[0] * scale, rect.height / 2 - rotated[2] * scale, rotated[1]]);
     }
-    return pts;
+    return { pts, raw };
+  }
+
+  function shade(nx, ny, nz) {
+    const rotated = rotatePoint(nx, ny, nz, yaw, pitch);
+    const len = Math.hypot(rotated[0], rotated[1], rotated[2]) || 1;
+    const ndot = Math.max(0, (rotated[0] * light[0] + rotated[1] * light[1] + rotated[2] * light[2]) / len);
+    const lit = 0.28 + 0.72 * ndot;
+    const base = repaired ? [120, 176, 148] : [86, 150, 142];
+    return `rgb(${Math.round(base[0] * lit)}, ${Math.round(base[1] * lit)}, ${Math.round(base[2] * lit)})`;
   }
 
   function draw() {
@@ -76,13 +91,31 @@ export function createViewer(canvas) {
       ctx.fillText("Preview appears here", 16, 28);
       return;
     }
-    const pts = project(mesh);
+    const { pts, raw } = project(mesh);
     const faces = [];
     for (let t = 0; t < mesh.triangles.length; t += 3) {
-      const a = pts[mesh.triangles[t]];
-      const b = pts[mesh.triangles[t + 1]];
-      const c = pts[mesh.triangles[t + 2]];
-      faces.push({ a, b, c, z: (a[2] + b[2] + c[2]) / 3 });
+      const ia = mesh.triangles[t];
+      const ib = mesh.triangles[t + 1];
+      const ic = mesh.triangles[t + 2];
+      const a = pts[ia];
+      const b = pts[ib];
+      const c = pts[ic];
+      const area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (!wireframe && area >= 0) continue;
+      const ax = raw[ia];
+      const bx = raw[ib];
+      const cx = raw[ic];
+      const ux = bx[0] - ax[0];
+      const uy = bx[1] - ax[1];
+      const uz = bx[2] - ax[2];
+      const vx = cx[0] - ax[0];
+      const vy = cx[1] - ax[1];
+      const vz = cx[2] - ax[2];
+      faces.push({
+        a, b, c,
+        z: (a[2] + b[2] + c[2]) / 3,
+        color: shade(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx),
+      });
     }
     faces.sort((l, r) => l.z - r.z);
     for (const face of faces) {
@@ -92,11 +125,11 @@ export function createViewer(canvas) {
       ctx.lineTo(face.c[0], face.c[1]);
       ctx.closePath();
       if (!wireframe) {
-        ctx.fillStyle = repaired ? "#b7d8c8" : "#d7ebe7";
+        ctx.fillStyle = face.color;
         ctx.fill();
       }
-      ctx.strokeStyle = "#0d5c56";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(13, 92, 86, 0.35)";
+      ctx.lineWidth = 0.6;
       ctx.stroke();
     }
     if (errorEdges.length) {
@@ -124,7 +157,7 @@ export function createViewer(canvas) {
     if (!dragging) return;
     yaw += (event.clientX - lastX) * 0.01;
     pitch += (event.clientY - lastY) * 0.01;
-    pitch = Math.max(-1.2, Math.min(1.2, pitch));
+    pitch = Math.max(0.35, Math.min(1.25, pitch));
     lastX = event.clientX;
     lastY = event.clientY;
     draw();
