@@ -555,6 +555,8 @@ test("375px shows the title and first inputs, and the browser matches examples A
       "3D Printing Cost Examples",
       "3D Printing Price Calculator",
       "Filament Density Chart",
+      "Gridfinity Generator",
+      "STL Repair Tool",
     ]);
     assert.equal(priceBox.links.filter((link) => link.current === "page").length, 1);
     assert.equal(priceBox.links[2].current, "page");
@@ -722,7 +724,7 @@ test("375px shows the title and first inputs, and the browser matches examples A
     assert.equal(densityBox.title, "Filament Density Chart (PLA, ABS, PETG, TPU, and more)");
     assert.equal(densityBox.h1Text, densityBox.title);
     assert.equal(densityBox.current, "Filament Density Chart");
-    assert.equal(densityBox.nav, 4);
+    assert.equal(densityBox.nav, 6);
     assert.equal(densityBox.rows, 17);
     assert.equal(densityBox.plaChecked, true);
     assert.equal(densityBox.plaSelected, true);

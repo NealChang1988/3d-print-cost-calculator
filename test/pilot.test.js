@@ -24,6 +24,8 @@ const PAGES = [
   "3d-printing-cost-calculator/index.html",
   "3d-printing-price-calculator/index.html",
   "filament-density-chart/index.html",
+  "gridfinity-generator/index.html",
+  "stl-repair/index.html",
   "privacy/index.html",
   "about/index.html",
 ];

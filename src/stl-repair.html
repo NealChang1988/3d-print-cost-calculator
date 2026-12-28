@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{TITLE}}">
+  <meta name="twitter:description" content="{{DESCRIPTION}}">
+  <meta name="twitter:image" content="{{OG_IMAGE}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d5c56">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/early-units.js"></script>
+  <script src="/analytics.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-P8KFYX2TZ5"></script>
+  <!--JSONLD-->
+</head>
+<body>
+  <header>
+    <nav id="tool-nav" aria-label="Tools">
+      {{NAV}}
+    </nav>
+  </header>
+  <main>
+    <h1>{{TITLE}}</h1>
+    <p class="lede">{{LEDE}}</p>
+    <p class="trust-badge">Local browser processing — zero file uploads</p>
+    <noscript><p>Turn on JavaScript to repair an STL. The file stays in this browser.</p></noscript>
+
+    <section class="maker calculator" aria-label="STL repair">
+      <div class="inputs">
+        <div class="drop-panel" id="stl-drop">
+          <label for="stl-file">STL file</label>
+          <input id="stl-file" type="file" accept=".stl,model/stl">
+          <p class="hint" id="stl-limit">Maximum file size is 50 MB or 500,000 triangles.</p>
+        </div>
+        <div class="field">
+          <label class="check" for="opt-normals"><input id="opt-normals" type="checkbox" checked>Unify normals</label>
+          <label class="check" for="opt-holes"><input id="opt-holes" type="checkbox" checked>Fill open boundary holes</label>
+          <label class="check" for="opt-weld"><input id="opt-weld" type="checkbox" checked>Merge duplicate vertices</label>
+          <label class="check" for="opt-degen"><input id="opt-degen" type="checkbox" checked>Remove degenerate triangles and isolated vertices</label>
+        </div>
+        <div class="split">
+          <div class="field">
+            <label for="stl-unit">Units</label>
+            <select id="stl-unit">
+              <option value="mm" selected>mm</option>
+              <option value="in">in</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="stl-material">Filament</label>
+            <select id="stl-material">
+              <option value="PLA" selected>PLA</option>
+              <option value="PETG">PETG</option>
+              <option value="ABS">ABS</option>
+            </select>
+          </div>
+        </div>
+        <p class="errors" id="stl-error" hidden></p>
+        <div id="stl-progress" hidden>
+          <label for="stl-progress-bar">Progress</label>
+          <progress id="stl-progress-bar" max="100" value="0"></progress>
+          <p class="hint" id="stl-progress-label"></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="stl-sample">Try Sample Broken STL</button>
+          <button type="button" id="stl-repair">Repair mesh</button>
+        </div>
+      </div>
+      <div class="results">
+        <canvas id="stl-canvas" class="preview-canvas" width="640" height="280" aria-label="3D preview"></canvas>
+        <p class="hint" id="stl-status">Load an STL or try the sample broken cube.</p>
+        <table>
+          <thead>
+            <tr><th>Check</th><th>Before</th><th>After</th></tr>
+          </thead>
+          <tbody id="stl-table"></tbody>
+        </table>
+        <div class="actions maker-actions">
+          <button type="button" id="stl-download">Download repaired Binary STL</button>
+          <a class="button primary-cta" id="stl-cost" href="/">Calculate Print Cost →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" id="guide">
+      <h2>Local STL repair with zero uploads</h2>
+      <p>This repair tool opens a binary or ASCII STL on your device. Parsing, hole filling, normal checks, and the download all run in the browser. The file is not sent to a server, and the page does not make an upload request. That matters when the model is a customer part, a prototype, or a scan you do not want to leave the machine. A Web Worker does the heavy work so the page can keep painting the preview while a large mesh is checked. If the file is not an STL, is empty, has a broken header, or is larger than 50 MB, the page shows a plain-English error and stops. The triangle limit is 500,000.</p>
+      <p>The built-in sample is a 20 × 20 × 20 mm cube with the top face missing. That sample has 10 triangles and 4 open boundary edges. It is not watertight. One side face also has an inverted winding, so a slicer can light the cube incorrectly even after you notice the hole. Press Try Sample Broken STL, then Repair mesh. The repaired cube has 12 triangles, 0 open edges, a 20.0 × 20.0 × 20.0 mm bounding box, and a volume of 8.00 cm³. Solid PLA at 1.24 g/cm³ weighs 9.92 g. Those figures are small on purpose so you can check them by hand.</p>
+      <h2>Common mesh errors</h2>
+      <p>A hole is an open boundary: an edge that belongs to only one triangle. Slicers often refuse to treat that mesh as a solid, or they fill the gap in a way you did not intend. Inverted normals mean a triangle is wound backward. The face then points into the part instead of out of it. Non-manifold edges are shared by more than two triangles, which happens when two shells kiss along one line or when a face is duplicated. Isolated vertices sit in the file but do not belong to any remaining triangle after cleanup. Degenerate triangles have zero area, usually because two corners landed on the same point.</p>
+      <p>Unify normals walks neighboring triangles and flips winding so adjacent faces agree. After the walk, the tool checks the signed volume and flips the whole mesh if the solid is inside-out. Fill open boundary holes finds each closed loop of boundary edges and adds triangles to cap it. Merge duplicate vertices welds corners that occupy the same point, which is common in ASCII STL files that write every triangle with fresh coordinates. Removing degenerate triangles and unused vertices keeps the download smaller and avoids slicer warnings about empty faces.</p>
+      <h2>Slicer error troubleshooting</h2>
+      <table>
+        <thead>
+          <tr><th>What the slicer says</th><th>What to try</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Mesh is not watertight or has holes</td><td>Run Fill open boundary holes, then slice the repaired STL.</td></tr>
+          <tr><td>Inverted normals or dark faces</td><td>Leave Unify normals checked and repair again.</td></tr>
+          <tr><td>Non-manifold edges</td><td>Repair, then inspect the comparison table. Split overlapping shells in CAD if the count stays high.</td></tr>
+          <tr><td>Empty or tiny triangles</td><td>Leave Remove degenerate triangles checked.</td></tr>
+          <tr><td>Wrong size after import</td><td>Set Units to mm or in to match the file before you read the bounding box.</td></tr>
+        </tbody>
+      </table>
+      <p>ASCII STL writes every facet as readable text. It is easy to inspect and usually larger. Binary STL stores an 80-byte header, a triangle count, and 50 bytes per triangle. Most slicers accept both. This tool reads both and always writes a binary STL after repair. Binary files are smaller and faster to load on a phone. If a download from a CAD program starts with the word solid but is actually binary, the parser still checks the byte length against the triangle count so a truncated file is rejected instead of silently dropping faces.</p>
+      <p>After repair, download the binary STL and open it in the slicer. Then press Calculate Print Cost. The homepage calculator fills in volume, weight, and material from the repaired mesh. Use the <a href="/filament-density-chart/">Filament Density Chart</a> when you need a density other than PLA, PETG, or ABS. Use the <a href="/3d-printing-price-calculator/">3D Printing Price Calculator</a> when you already know the print cost and want markup or margin. Gridfinity bins can be generated on the <a href="/gridfinity-generator/">Gridfinity Generator</a> if you need a storage mesh instead of a repair.</p>
+      <p>Repair cannot invent missing design intent. A hole that was meant to be a window should stay a hole. A scan with thousands of tiny gaps may need CAD cleanup after this first pass. Non-manifold edges that come from two solids occupying the same space will not become a clean boolean union here. The comparison table is the check: triangle count, vertex count, open edges, non-manifold edges, bounding box, volume, and watertight Yes or No. If Watertight is Yes and open edges are 0, most slicers can compute a solid volume. Weight on this page assumes a solid print of the mesh volume. A real slice with 15% infill will weigh less, so paste the slicer grams into the cost calculator when you have them.</p>
+      <p>Keep the original file. Repair writes a new download and does not overwrite the STL on disk unless you choose the same name. Work on a copy if the model is important. Large files stay in memory on this device, which is why the 50 MB and 500,000 triangle limits exist. A phone can repair the sample cube and many hobby models; a huge scan may need a desktop browser. The preview highlights open edges in red before repair and turns the mesh green after a successful watertight repair. Rotate with a drag and zoom with the wheel or a pinch. The canvas height stays fixed so a phone page can still scroll.</p>
+    </section>
+
+    <section class="faq" aria-labelledby="stl-faq-title">
+      <h2 id="stl-faq-title">FAQ</h2>
+      <h3>Does this tool upload my STL file?</h3>
+      <p>No. The file is read in this browser. Repair runs in a local worker. There is no upload request.</p>
+      <h3>What does the sample broken STL contain?</h3>
+      <p>It is a 20 × 20 × 20 mm cube missing the top face. Before repair it has 10 triangles and 4 open edges. After repair it has 12 triangles, 0 open edges, and a volume of 8.00 cm³.</p>
+      <h3>Can I open an ASCII STL?</h3>
+      <p>Yes. Binary and ASCII STL files are both accepted. The repaired download is a binary STL.</p>
+      <h3>What files are rejected?</h3>
+      <p>Non-STL files, empty files, corrupted headers, files over 50 MB, and meshes over 500,000 triangles are rejected with a plain-English error.</p>
+      <h3>How do I estimate print cost after repair?</h3>
+      <p>Press Calculate Print Cost. The homepage fills in volume, weight, and material from the repaired mesh so you can add time and spool price.</p>
+    </section>
+
+    <p class="also"><a href="/filament-density-chart/">Filament Density Chart</a></p>
+    <p class="also"><a href="/3d-printing-price-calculator/">3D Printing Price Calculator</a></p>
+    <p class="also"><a href="/gridfinity-generator/">Gridfinity Generator</a></p>
+  </main>
+  <footer>
+    <nav class="footer-nav" aria-label="Site">
+      <a href="/gridfinity-generator/">Gridfinity Generator</a>
+      <a href="/stl-repair/">STL Repair Tool</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/about/">About</a>
+      <a href="mailto:{{EMAIL}}">Send feedback</a>
+    </nav>
+    <p>{{PRIVACY}}</p>
+    <p>On a phone, you can add this site to your home screen from the browser menu.</p>
+  </footer>
+  <script type="module" src="/stl-repair-app.js"></script>
+  <!--BEACON-->
+</body>
+</html>

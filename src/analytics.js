@@ -127,6 +127,8 @@
     if (path.indexOf("/3d-printing-cost-calculator") === 0) return "cost_examples";
     if (path.indexOf("/3d-printing-price-calculator") === 0) return "price_calculator";
     if (path.indexOf("/filament-density-chart") === 0) return "density_chart";
+    if (path.indexOf("/gridfinity-generator") === 0) return "gridfinity";
+    if (path.indexOf("/stl-repair") === 0) return "stl_repair";
     if (path.indexOf("/privacy") === 0) return "privacy";
     if (path.indexOf("/about") === 0) return "about";
     return "other";

@@ -27,8 +27,10 @@ import {
   PRICE_LEDE,
   TOOL_DENSITY,
   TOOL_DENSITY_TITLE,
+  TOOL_GRIDFINITY,
   TOOL_HOME,
   TOOL_PRICE,
+  TOOL_STL,
   TOOL_SYNONYM,
   howMaterial,
 } from "../src/copy.js";
@@ -57,7 +59,7 @@ const LATER = [
   "resin-print-cost-calculator",
 ];
 
-const TOOL_NAMES = [TOOL_HOME, TOOL_SYNONYM, TOOL_PRICE, TOOL_DENSITY];
+const TOOL_NAMES = [TOOL_HOME, TOOL_SYNONYM, TOOL_PRICE, TOOL_DENSITY, TOOL_GRIDFINITY, TOOL_STL];
 
 async function built() {
   const outDir = await mkdtemp(path.join(tmpdir(), "3dprint-"));
@@ -122,10 +124,12 @@ test("pages use the exact tool names and four trailing-slash routes", async () =
     "https://calc.example/3d-printing-cost-calculator/",
     "https://calc.example/3d-printing-price-calculator/",
     "https://calc.example/filament-density-chart/",
+    "https://calc.example/gridfinity-generator/",
+    "https://calc.example/stl-repair/",
     "https://calc.example/privacy/",
     "https://calc.example/about/",
   ]);
-  assert.equal(locs.length, 6);
+  assert.equal(locs.length, 8);
   assert.ok(locs.every((loc) => loc.endsWith("/")));
 });
 
@@ -268,6 +272,8 @@ test("CF_BEACON_TOKEN adds the analytics script only when set", async () => {
     "3d-printing-cost-calculator/index.html",
     "3d-printing-price-calculator/index.html",
     "filament-density-chart/index.html",
+    "gridfinity-generator/index.html",
+    "stl-repair/index.html",
     "privacy/index.html",
     "about/index.html",
     "404.html",

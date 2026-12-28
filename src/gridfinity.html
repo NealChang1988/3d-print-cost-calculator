@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{CANONICAL}}">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{CANONICAL}}">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{TITLE}}">
+  <meta name="twitter:description" content="{{DESCRIPTION}}">
+  <meta name="twitter:image" content="{{OG_IMAGE}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d5c56">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/early-units.js"></script>
+  <script src="/analytics.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-P8KFYX2TZ5"></script>
+  <!--JSONLD-->
+</head>
+<body>
+  <header>
+    <nav id="tool-nav" aria-label="Tools">
+      {{NAV}}
+    </nav>
+  </header>
+  <main>
+    <h1>{{TITLE}}</h1>
+    <p class="lede">{{LEDE}}</p>
+    <p class="trust-badge">Local browser processing — no uploads</p>
+    <noscript><p>Turn on JavaScript to generate a bin. The mesh is built only in this browser.</p></noscript>
+
+    <section class="maker calculator" id="gf-form" aria-label="Gridfinity generator">
+      <div class="inputs">
+        <div class="field">
+          <span class="label" id="gf-type-label">Type</span>
+          <div class="choices" role="radiogroup" aria-labelledby="gf-type-label">
+            <label for="gf-type-bin"><input id="gf-type-bin" type="radio" name="gf-type" checked>Bin</label>
+            <label for="gf-type-base"><input id="gf-type-base" type="radio" name="gf-type">Baseplate</label>
+          </div>
+        </div>
+        <div class="split">
+          <div class="field">
+            <label for="gf-x">Grid X</label>
+            <input id="gf-x" inputmode="numeric" value="2">
+          </div>
+          <div class="field">
+            <label for="gf-y">Grid Y</label>
+            <input id="gf-y" inputmode="numeric" value="2">
+          </div>
+        </div>
+        <div id="gf-bin-fields">
+          <div class="field">
+            <label for="gf-u">Height U</label>
+            <input id="gf-u" inputmode="numeric" value="3">
+            <p class="hint">1U = 7 mm. Maximum 12U.</p>
+          </div>
+          <div class="field">
+            <label class="check" for="gf-lip"><input id="gf-lip" type="checkbox" checked>Stacking lip</label>
+          </div>
+          <div class="field">
+            <label class="check" for="gf-label"><input id="gf-label" type="checkbox">Label tab</label>
+          </div>
+          <div class="split">
+            <div class="field">
+              <label for="gf-divx">X dividers</label>
+              <input id="gf-divx" inputmode="numeric" value="0">
+            </div>
+            <div class="field">
+              <label for="gf-divy">Y dividers</label>
+              <input id="gf-divy" inputmode="numeric" value="0">
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="gf-wall">Wall thickness (mm)</label>
+          <input id="gf-wall" inputmode="decimal" value="1.2">
+        </div>
+        <div class="field">
+          <label class="check" for="gf-magnets"><input id="gf-magnets" type="checkbox">Magnet holes (6×2 mm)</label>
+        </div>
+        <div class="field">
+          <label for="gf-material">Filament</label>
+          <select id="gf-material">
+            <option value="PLA" selected>PLA (1.24 g/cm³)</option>
+            <option value="PETG">PETG (1.27 g/cm³)</option>
+            <option value="ABS">ABS (1.04 g/cm³)</option>
+          </select>
+          <p class="hint">Weight uses the mesh volume and the selected density. Default infill for slicing is 15%.</p>
+        </div>
+        <p class="errors" id="gf-error" hidden></p>
+        <div class="actions">
+          <button type="button" id="gf-example">Load 2×3×4U Example</button>
+          <button type="button" id="gf-wire" aria-pressed="false">Wireframe</button>
+        </div>
+      </div>
+      <div class="results">
+        <canvas id="gf-canvas" class="preview-canvas" width="640" height="280" aria-label="3D preview"></canvas>
+        <p class="line"><span>Outer size</span> <strong id="gf-dims">—</strong></p>
+        <p class="line"><span>Mesh volume</span> <strong id="gf-volume">—</strong></p>
+        <p class="line"><span>Estimated filament</span> <strong id="gf-weight">—</strong></p>
+        <div class="actions maker-actions">
+          <button type="button" id="gf-stl">Download Binary STL</button>
+          <button type="button" id="gf-3mf">Download 3MF</button>
+          <a class="button primary-cta" id="gf-cost" href="/">Calculate Print Cost →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" id="guide">
+      <h2>Gridfinity bins, baseplates, and the 42 mm grid</h2>
+      <p>Gridfinity is a modular storage system built on a 42 mm by 42 mm square. Each cell is one grid unit. A 2×2 bin covers four cells, a 2×3 bin covers six cells, and an 8×8 bin is the largest size this generator will export. The matching baseplate uses the same 42 mm pitch so bins drop into a drawer, a cart, or a bench tray without sliding around. This page builds a printable bin or baseplate in the browser, shows a live 3D preview, and estimates plastic volume so you can send the numbers to the cost calculator.</p>
+      <p>The published Gridfinity bin is slightly smaller than the raw 42 mm pitch. Neighboring bins need a small gap so they can be lifted out. This generator uses a 0.5 mm total clearance, so a 2-unit side is 2 × 42 − 0.5 = 83.5 mm. A 1×1 bin is 41.5 mm on each side. Height uses a 7 mm unit called 1U. A 3U bin body is 21 mm tall. When the stacking lip is on, this tool adds 4.4 mm, so a 3U bin with the lip is about 25.4 mm tall. That lip lets a second bin sit on the first without a separate lid.</p>
+      <p>Use Bin when you want a hollow cup for screws, bits, or small parts. Use Baseplate when you want the tray that the bins sit in. A baseplate is a shallow plate with the same outer grid. Magnet holes, when enabled, are 6 mm diameter and 2 mm deep, which matches common 6×2 mm disc magnets. Print a test magnet pocket before you commit a full drawer, because printer shrinkage and magnet coatings change the fit. A hole that is 0.1 mm tight will not accept the magnet; a hole that is 0.2 mm loose will let the magnet rattle.</p>
+      <h2>Bin versus baseplate</h2>
+      <table>
+        <thead>
+          <tr><th>Choice</th><th>What it is for</th><th>Typical height</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Bin</td><td>Holds parts. Optional stacking lip, label tab, and dividers.</td><td>1U to 12U, plus the lip</td></tr>
+          <tr><td>Baseplate</td><td>Holds bins in a drawer or on a bench.</td><td>About 5 mm</td></tr>
+        </tbody>
+      </table>
+      <p>Wall thickness defaults to 1.2 mm, which is three 0.4 mm perimeters on many printers. You can choose 0.8 mm to 3.2 mm. Thin walls save plastic and print faster, but they flex when a bin is full of metal tools. Thick walls feel sturdier and use more filament. Internal dividers split a bin into smaller pockets. X dividers run across the width. Y dividers run across the depth. Keep dividers at 0 when you want one open cavity.</p>
+      <h2>Slicer tips for layer height and infill</h2>
+      <p>A 0.20 mm layer height is a practical default for Gridfinity bins. The 7 mm unit and the stacking lip both slice cleanly at 0.20 mm. A 0.16 mm layer looks smoother on the lip but takes longer. Use 3 perimeters when the wall is 1.2 mm. Infill of 15% is enough for the floor and any solid pads; the walls themselves are perimeters, not sparse infill. PLA is the usual first material because it is stiff and cheap. PETG is tougher if the bin will live in a hot car or a shop. ABS needs an enclosure and more care with warping on a wide baseplate.</p>
+      <p>After you download the Binary STL or the 3MF file, open it in your slicer and read the filament weight. Then press Calculate Print Cost and the homepage calculator fills in print weight, volume, and material. Density values on this page match the common PLA, PETG, and ABS figures used with the <a href="/filament-density-chart/">Filament Density Chart</a>. Selling price, markup, and margin live on the <a href="/3d-printing-price-calculator/">3D Printing Price Calculator</a>.</p>
+      <p>The 3MF export is a ZIP archive with [Content_Types].xml, _rels/.rels, and 3D/3dmodel.model. Coordinates are millimeters. The Binary STL is a closed triangle mesh for the default bin: every edge is shared by two faces, so a slicer can treat it as a solid. Out-of-range values, such as a 9×9 grid or 13U height, show a red error and disable the download buttons. Nothing is uploaded. The mesh is built on this device.</p>
+      <p>A 2×2×3U bin with a 1.2 mm wall and the stacking lip is the reference size on this page. Outer width and depth are 83.5 mm. Height with the lip is about 25.4 mm. Mesh volume for that hollow bin lands near 23 cm³, and PLA at 1.24 g/cm³ is about 29 g before slicer waste. Your slicer may report a different weight if you change infill, add a brim, or use a different density. Treat the number here as a planning estimate, then paste the slicer weight into the cost calculator when you have it.</p>
+      <p>Label tabs help when several bins look alike. The tab is a small front ledge for a sticker or a handwritten mark. Leave it off if the bin must sit flush against a drawer wall. Stacking lips add a little height and a little plastic; turn the lip off if you need a bin that fits a tight vertical space. Magnet holes help a bin stay put on a steel shelf, but they need a pause or a snug press-fit after printing. If you do not own 6×2 mm magnets, leave the holes off and use the baseplate instead.</p>
+    </section>
+
+    <section class="faq" aria-labelledby="gf-faq-title">
+      <h2 id="gf-faq-title">FAQ</h2>
+      <h3>What does 1U mean on a Gridfinity bin?</h3>
+      <p>1U is 7 mm of bin height. A 3U bin body is 21 mm. With the stacking lip on, this generator adds 4.4 mm, so the printed height is about 25.4 mm.</p>
+      <h3>Why is a 2×2 bin 83.5 mm instead of 84 mm?</h3>
+      <p>The grid pitch is 42 mm, and neighboring bins need a small gap. This tool subtracts 0.5 mm from the total, so 2 × 42 − 0.5 = 83.5 mm.</p>
+      <h3>Are magnet holes required?</h3>
+      <p>No. Magnet holes are optional. They are 6 mm diameter and 2 mm deep for common disc magnets. Print a one-hole test if your printer runs tight or loose.</p>
+      <h3>Does this page upload my STL or 3MF file?</h3>
+      <p>No. The preview, the STL, and the 3MF file are built in this browser. Your numbers stay in this browser.</p>
+      <h3>How do I price a printed bin?</h3>
+      <p>Download the mesh, slice it, then use Calculate Print Cost. The homepage fills in volume, weight, and material so you can add time, watts, and spool price.</p>
+    </section>
+
+    <p class="also"><a href="/filament-density-chart/">Filament Density Chart</a></p>
+    <p class="also"><a href="/3d-printing-price-calculator/">3D Printing Price Calculator</a></p>
+    <p class="also"><a href="/stl-repair/">STL Repair Tool</a></p>
+  </main>
+  <footer>
+    <nav class="footer-nav" aria-label="Site">
+      <a href="/gridfinity-generator/">Gridfinity Generator</a>
+      <a href="/stl-repair/">STL Repair Tool</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/about/">About</a>
+      <a href="mailto:{{EMAIL}}">Send feedback</a>
+    </nav>
+    <p>{{PRIVACY}}</p>
+    <p>On a phone, you can add this site to your home screen from the browser menu.</p>
+  </footer>
+  <script type="module" src="/gridfinity-app.js"></script>
+  <!--BEACON-->
+</body>
+</html>
