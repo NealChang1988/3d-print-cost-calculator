@@ -474,6 +474,34 @@ function resetDefaults() {
   saveNow();
 }
 
+function makerPrefill() {
+  const params = new URLSearchParams(location.search);
+  const source = params.get("source");
+  if (source !== "gridfinity" && source !== "stlrepair") return false;
+  const weight = Number(params.get("weightG"));
+  const volume = Number(params.get("volumeCm3"));
+  const material = String(params.get("material") || "PLA").toUpperCase();
+  const density = material === "PETG" ? 1.27 : material === "ABS" ? 1.04 : 1.24;
+  let grams = Number.isFinite(weight) && weight > 0 ? weight : NaN;
+  if (!Number.isFinite(grams) && Number.isFinite(volume) && volume > 0) grams = volume * density;
+  if (!Number.isFinite(grams) || grams <= 0) return false;
+  applyData({
+    ...COST_SAMPLE,
+    sys: "metric",
+    mode: "filament",
+    use: String(Math.round(grams * 100) / 100),
+    useu: "g",
+    part: `${material} from ${source}`,
+  }, { sample: false });
+  const note = document.createElement("p");
+  note.className = "notice";
+  note.id = "maker-prefill-note";
+  const volumeText = Number.isFinite(volume) && volume > 0 ? ` Volume ${volume} cm³.` : "";
+  note.textContent = `Filled from the ${source === "gridfinity" ? "Gridfinity Generator" : "STL Repair Tool"}: ${grams.toFixed(2)} g ${material}.${volumeText}`;
+  $("result-body").prepend(note);
+  return true;
+}
+
 function boot() {
   wireRecommend(document.querySelector("h1").textContent.trim());
   const saved = readStore();
@@ -481,7 +509,9 @@ function boot() {
     spoolPrice = saved.spoolPrice || "";
     bottlePrice = saved.bottlePrice || "";
   }
-  if (hasResultParams(location.search, "cost")) {
+  if (makerPrefill()) {
+    /* query values from a maker tool win over saved sample numbers */
+  } else if (hasResultParams(location.search, "cost")) {
     const parsed = parseResultParams(location.search, "cost");
     applyData({ ...blankCost(), ...parsed, sys: parsed.sys || "us" }, { sample: false });
   } else if (saved && saved.cost && !saved.legacy) {

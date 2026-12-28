@@ -10,6 +10,10 @@ import {
   DENSITY_DESCRIPTION,
   DENSITY_LEDE,
   DENSITY_LIMITS,
+  GRIDFINITY_DESCRIPTION,
+  GRIDFINITY_LEDE,
+  STL_DESCRIPTION,
+  STL_LEDE,
   HOME_DESCRIPTION,
   HOW_DENSITY,
   HOW_KEEP,
@@ -32,8 +36,12 @@ import {
   SYNONYM_LEDE,
   TOOL_DENSITY,
   TOOL_DENSITY_TITLE,
+  TOOL_GRIDFINITY,
+  TOOL_GRIDFINITY_TITLE,
   TOOL_HOME,
   TOOL_PRICE,
+  TOOL_STL,
+  TOOL_STL_TITLE,
   TOOL_SYNONYM,
   WATT_HINT,
   WEAR_HINT,
@@ -127,7 +135,7 @@ function jsonLdScript(data) {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
-export function toolJsonLd({ origin, path: pagePath, name, breadcrumbName, description, html }) {
+export function toolJsonLd({ origin, path: pagePath, name, breadcrumbName, description, html, includeFaq = true }) {
   const url = `${origin}${pagePath}`;
   const crumbs = pagePath === "/"
     ? [{ "@type": "ListItem", position: 1, name: breadcrumbName, item: url }]
@@ -155,7 +163,7 @@ export function toolJsonLd({ origin, path: pagePath, name, breadcrumbName, descr
       itemListElement: crumbs,
     },
   ];
-  const faq = faqItemsFromHtml(html);
+  const faq = includeFaq ? faqItemsFromHtml(html) : [];
   if (faq.length) {
     blocks.push({
       "@context": "https://schema.org",
@@ -219,6 +227,8 @@ const TOOLS = [
   ["/3d-printing-cost-calculator/", TOOL_SYNONYM],
   ["/3d-printing-price-calculator/", TOOL_PRICE],
   ["/filament-density-chart/", TOOL_DENSITY],
+  ["/gridfinity-generator/", TOOL_GRIDFINITY],
+  ["/stl-repair/", TOOL_STL],
 ];
 
 function navHtml(self) {
@@ -282,6 +292,8 @@ export async function buildSite(options = {}) {
   await mkdir(path.join(outDir, "3d-printing-cost-calculator"), { recursive: true });
   await mkdir(path.join(outDir, "3d-printing-price-calculator"), { recursive: true });
   await mkdir(path.join(outDir, "filament-density-chart"), { recursive: true });
+  await mkdir(path.join(outDir, "gridfinity-generator"), { recursive: true });
+  await mkdir(path.join(outDir, "stl-repair"), { recursive: true });
   await mkdir(path.join(outDir, "privacy"), { recursive: true });
   await mkdir(path.join(outDir, "about"), { recursive: true });
 
@@ -307,6 +319,8 @@ export async function buildSite(options = {}) {
     FAQ_NUMBERS,
     PRICE_ALSO,
     TOOL_DENSITY,
+    TOOL_GRIDFINITY,
+    TOOL_STL,
     TOOL_HOME,
     TOOL_SYNONYM,
     TOOL_PRICE,
@@ -398,6 +412,28 @@ export async function buildSite(options = {}) {
       image: `${origin}/og-density.png`,
       breadcrumbName: TOOL_DENSITY,
     },
+    {
+      file: "gridfinity-generator/index.html",
+      template: "gridfinity.html",
+      title: TOOL_GRIDFINITY_TITLE,
+      description: GRIDFINITY_DESCRIPTION,
+      lede: GRIDFINITY_LEDE,
+      self: "/gridfinity-generator/",
+      image: `${origin}/og-gridfinity.png`,
+      breadcrumbName: TOOL_GRIDFINITY,
+      includeFaq: false,
+    },
+    {
+      file: "stl-repair/index.html",
+      template: "stl-repair.html",
+      title: TOOL_STL_TITLE,
+      description: STL_DESCRIPTION,
+      lede: STL_LEDE,
+      self: "/stl-repair/",
+      image: `${origin}/og-stl-repair.png`,
+      breadcrumbName: TOOL_STL,
+      includeFaq: false,
+    },
   ];
   for (const page of extraPages) {
     const source = await readFile(path.join(root, "src", page.template), "utf8");
@@ -418,6 +454,7 @@ export async function buildSite(options = {}) {
       breadcrumbName: page.breadcrumbName,
       description: page.description,
       html,
+      includeFaq: page.includeFaq !== false,
     }));
     if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
     await writeFile(path.join(outDir, page.file), html);
@@ -427,6 +464,8 @@ export async function buildSite(options = {}) {
     "app.js", "calc.js", "copy.js", "examples.js", "styles.css", "price-calc.js", "price-app.js",
     "density.js", "density-app.js", "units.js", "store.js", "params.js", "fields.js", "ui.js",
     "sample.js", "cost-fields.js", "analytics.js", "early-units.js",
+    "mesh.js", "zip.js", "gridfinity.js", "gridfinity-app.js", "viewer3d.js",
+    "stl-repair-core.js", "stl-repair-app.js", "stl-repair-worker.js",
   ]) {
     await cp(path.join(root, "src", file), path.join(outDir, file));
   }
@@ -434,6 +473,8 @@ export async function buildSite(options = {}) {
   await writeFile(path.join(outDir, "og-printing-cost.png"), ogCard("3D PRINTING COST", "CALCULATOR"));
   await writeFile(path.join(outDir, "og-price.png"), ogCard("3D PRINTING PRICE", "CALCULATOR"));
   await writeFile(path.join(outDir, "og-density.png"), ogCard("FILAMENT DENSITY", "CHART"));
+  await writeFile(path.join(outDir, "og-gridfinity.png"), ogCard("GRIDFINITY", "GENERATOR"));
+  await writeFile(path.join(outDir, "og-stl-repair.png"), ogCard("STL REPAIR", "TOOL"));
   await writeFile(path.join(outDir, "icon-192.png"), iconPng(192));
   await writeFile(path.join(outDir, "icon-512.png"), iconPng(512));
   await writeFile(path.join(outDir, "icon-512-maskable.png"), iconPng(512, true));
@@ -467,12 +508,16 @@ export async function buildSite(options = {}) {
   <url><loc>${origin}/3d-printing-cost-calculator/</loc></url>
   <url><loc>${origin}/3d-printing-price-calculator/</loc></url>
   <url><loc>${origin}/filament-density-chart/</loc></url>
+  <url><loc>${origin}/gridfinity-generator/</loc></url>
+  <url><loc>${origin}/stl-repair/</loc></url>
   <url><loc>${origin}/privacy/</loc></url>
   <url><loc>${origin}/about/</loc></url>
 </urlset>
 `);
   const footer = `<footer>
     <nav class="footer-nav" aria-label="Site">
+      <a href="/gridfinity-generator/">Gridfinity Generator</a>
+      <a href="/stl-repair/">STL Repair Tool</a>
       <a href="/privacy/">Privacy</a>
       <a href="/about/">About</a>
       <a href="mailto:${esc(FEEDBACK_EMAIL)}">Send feedback</a>
@@ -553,6 +598,8 @@ export async function buildSite(options = {}) {
       <li><a href="/3d-printing-cost-calculator/">${esc(TOOL_SYNONYM)}</a></li>
       <li><a href="/3d-printing-price-calculator/">${esc(TOOL_PRICE)}</a></li>
       <li><a href="/filament-density-chart/">${esc(TOOL_DENSITY)}</a></li>
+      <li><a href="/gridfinity-generator/">${esc(TOOL_GRIDFINITY)}</a></li>
+      <li><a href="/stl-repair/">${esc(TOOL_STL)}</a></li>
     </ul>
     <p>The math runs in your browser. ${esc(PRIVACY)}</p>
     <p>${esc(DISCLAIMER)}</p>

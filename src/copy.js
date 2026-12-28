@@ -5,6 +5,10 @@ export const TOOL_SYNONYM = "3D Printing Cost Examples";
 export const TOOL_PRICE = "3D Printing Price Calculator";
 export const TOOL_DENSITY = "Filament Density Chart";
 export const TOOL_DENSITY_TITLE = "Filament Density Chart (PLA, ABS, PETG, TPU, and more)";
+export const TOOL_GRIDFINITY = "Gridfinity Generator";
+export const TOOL_GRIDFINITY_TITLE = "Free Gridfinity Generator (STL & 3MF Bin / Baseplate)";
+export const TOOL_STL = "STL Repair Tool";
+export const TOOL_STL_TITLE = "Free Online STL Repair Tool (Local Browser, No Upload)";
 
 export const HOME_DESCRIPTION =
   "Estimate the cost of one 3D print from material, print time, and electricity, then see a suggested price from markup or margin.";
@@ -17,6 +21,12 @@ export const PRICE_DESCRIPTION =
 
 export const DENSITY_DESCRIPTION =
   "Typical PLA, ABS, PETG, and TPU filament densities, plus more materials copied from manufacturer datasheets, and a volume-to-weight converter. Values vary by product.";
+
+export const GRIDFINITY_DESCRIPTION =
+  "Generate a Gridfinity bin or baseplate in the browser, preview the mesh, and download a binary STL or 3MF. No file is uploaded.";
+
+export const STL_DESCRIPTION =
+  "Repair a binary or ASCII STL in the browser, fill holes, unify normals, and download a binary STL. Files stay on this device.";
 
 export const LEDE =
   "Estimate the cost of one 3D print, then turn that cost into a suggested price.";
@@ -34,6 +44,12 @@ export const PRICE_LEDE =
 
 export const DENSITY_LEDE =
   "Look up typical PLA, ABS, PETG, and TPU densities, plus more filaments in the table, and convert a volume to a weight or a weight to a volume.";
+
+export const GRIDFINITY_LEDE =
+  "Set the grid, height, and wall, preview the bin or baseplate, then download a binary STL or 3MF.";
+
+export const STL_LEDE =
+  "Open a local STL, check holes and normals, repair the mesh, and download a binary STL. Nothing is uploaded.";
 
 export const PRICE_ALSO = "Turn a cost into a selling price";
 

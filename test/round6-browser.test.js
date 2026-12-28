@@ -150,6 +150,8 @@ test("checker round holds in the browser", { timeout: 180000 }, async () => {
       "3D Printing Cost Examples",
       "3D Printing Price Calculator",
       "Filament Density Chart",
+      "Gridfinity Generator",
+      "STL Repair Tool",
     ]);
     const gaps = await evaluate(tab.client, `(() => {
       const material = document.getElementById("mode-label").getBoundingClientRect();
