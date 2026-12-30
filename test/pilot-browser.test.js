@@ -290,7 +290,7 @@ test("preview pages send GA4, keep CSP clean, fire tool events, and keep default
     assert.equal(events.filter((event) => event.name === "select_material_density" && event.params.selection_type === "custom").length, 1);
 
     const jsonLd = await evaluate(tab.client, `[...document.querySelectorAll('script[type="application/ld+json"]')].map((node) => JSON.parse(node.textContent)["@type"])`);
-    assert.deepEqual(jsonLd, ["WebApplication", "BreadcrumbList", "FAQPage"]);
+    assert.deepEqual(jsonLd, ["WebApplication", "BreadcrumbList"]);
 
     tab.ws.close();
   } finally {

@@ -131,16 +131,30 @@ test("CSP allows GA4 and Cloudflare analytics without unsafe-inline", async () =
   assert.equal(await page.text(), "<p>ok</p>");
 });
 
-test("JSON-LD on the four tool pages is valid and matches visible FAQ", async () => {
+function jsonLdTypes(node, types = []) {
+  if (!node || typeof node !== "object") return types;
+  if (Array.isArray(node)) {
+    for (const item of node) jsonLdTypes(item, types);
+    return types;
+  }
+  const value = node["@type"];
+  if (Array.isArray(value)) types.push(...value);
+  else if (value) types.push(value);
+  for (const child of Object.values(node)) {
+    if (child && typeof child === "object") jsonLdTypes(child, types);
+  }
+  return types;
+}
+
+test("JSON-LD on the four tool pages is valid and visible FAQ HTML remains", async () => {
   const origin = "https://3dprintcosting.com";
   const outDir = await built(origin);
   for (const tool of TOOLS) {
     const html = await readFile(path.join(outDir, tool.file), "utf8");
     const blocks = jsonLdBlocks(html);
-    assert.ok(blocks.length >= 3, tool.file);
+    assert.ok(blocks.length >= 2, tool.file);
     const app = blocks.find((block) => block["@type"] === "WebApplication");
     const crumbs = blocks.find((block) => block["@type"] === "BreadcrumbList");
-    const faq = blocks.find((block) => block["@type"] === "FAQPage");
     assert.ok(app, tool.file);
     assert.equal(app.name, tool.name);
     assert.equal(app.url, `${origin}${tool.path}`);
@@ -160,12 +174,28 @@ test("JSON-LD on the four tool pages is valid and matches visible FAQ", async ()
     }
     const visible = faqItemsFromHtml(html);
     assert.ok(visible.length > 0, tool.file);
-    assert.ok(faq, tool.file);
-    assert.equal(faq.mainEntity.length, visible.length);
-    for (let i = 0; i < visible.length; i += 1) {
-      assert.equal(faq.mainEntity[i].name, visible[i].question);
-      assert.equal(faq.mainEntity[i].acceptedAnswer.text, visible[i].answer);
-    }
+    assert.match(html, /<section class="faq"/);
     assert.match(html, new RegExp(`<meta name="description" content="${tool.description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}">`));
+  }
+});
+
+test("built HTML has zero FAQPage and HowTo JSON-LD and keeps WebApplication on tool pages", async () => {
+  const outDir = await built("https://3dprintcosting.com");
+  const toolFiles = [
+    "index.html",
+    "3d-printing-cost-calculator/index.html",
+    "3d-printing-price-calculator/index.html",
+    "filament-density-chart/index.html",
+    "gridfinity-generator/index.html",
+    "stl-repair/index.html",
+  ];
+  for (const file of [...PAGES, "404.html"]) {
+    const html = await readFile(path.join(outDir, file), "utf8");
+    const types = jsonLdBlocks(html).flatMap((block) => jsonLdTypes(block));
+    assert.equal(types.includes("FAQPage"), false, file);
+    assert.equal(types.includes("HowTo"), false, file);
+    if (toolFiles.includes(file)) {
+      assert.equal(types.includes("WebApplication"), true, file);
+    }
   }
 });
