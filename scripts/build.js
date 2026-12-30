@@ -135,7 +135,7 @@ function jsonLdScript(data) {
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
-export function toolJsonLd({ origin, path: pagePath, name, breadcrumbName, description, html, includeFaq = true }) {
+export function toolJsonLd({ origin, path: pagePath, name, breadcrumbName, description }) {
   const url = `${origin}${pagePath}`;
   const crumbs = pagePath === "/"
     ? [{ "@type": "ListItem", position: 1, name: breadcrumbName, item: url }]
@@ -163,18 +163,6 @@ export function toolJsonLd({ origin, path: pagePath, name, breadcrumbName, descr
       itemListElement: crumbs,
     },
   ];
-  const faq = includeFaq ? faqItemsFromHtml(html) : [];
-  if (faq.length) {
-    blocks.push({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faq.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: { "@type": "Answer", text: item.answer },
-      })),
-    });
-  }
   return blocks.map(jsonLdScript).join("\n  ");
 }
 
@@ -385,7 +373,6 @@ export async function buildSite(options = {}) {
       name: page.title,
       breadcrumbName: page.breadcrumbName,
       description: page.description,
-      html,
     }));
     if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
     await writeFile(path.join(outDir, page.file), html);
@@ -421,7 +408,6 @@ export async function buildSite(options = {}) {
       self: "/gridfinity-generator/",
       image: `${origin}/og-gridfinity.png`,
       breadcrumbName: TOOL_GRIDFINITY,
-      includeFaq: false,
     },
     {
       file: "stl-repair/index.html",
@@ -432,7 +418,6 @@ export async function buildSite(options = {}) {
       self: "/stl-repair/",
       image: `${origin}/og-stl-repair.png`,
       breadcrumbName: TOOL_STL,
-      includeFaq: false,
     },
   ];
   for (const page of extraPages) {
@@ -453,8 +438,6 @@ export async function buildSite(options = {}) {
       name: page.title,
       breadcrumbName: page.breadcrumbName,
       description: page.description,
-      html,
-      includeFaq: page.includeFaq !== false,
     }));
     if (html.includes("{{")) throw new Error(`Unresolved placeholder in ${page.file}`);
     await writeFile(path.join(outDir, page.file), html);
